@@ -8,8 +8,8 @@
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
 | 스키마 | `0001`~`0005` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수) |
-| 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개만 넣었다. 체험단·응모·커뮤니티 등 나머지 시드는 아직 |
-| 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 지금 DB 에 체험단·공지 행이 없어 두 묶음은 데모, 운영 규칙은 DB 38행을 읽는다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
+| 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
+| 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
 | 앱 웹 배포 | Vercel `jubutech-app` (https://jubutech-app.vercel.app) — `scripts/deploy-app-web.sh` |
 | 남은 보안 경고 | `is_admin()`·`delete_my_account()`·`brand_rating_stats()` 실행 권한(의도), 유출 비밀번호 검사 꺼짐(이메일 로그인 안 씀) |

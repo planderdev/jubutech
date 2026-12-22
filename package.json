@@ -21,7 +21,8 @@
     "php": "php -S 127.0.0.1:8088 -t public public/router.php",
     "check:shared": "tsx scripts/check-shared.mts",
     "db:seed": "tsx scripts/gen-seed.ts",
-    "db:check": "tsx scripts/db-roundtrip.mts"
+    "db:check": "tsx scripts/db-roundtrip.mts",
+    "db:verify-remote": "tsx scripts/verify-remote.mts apps/mobile/.env.local"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",

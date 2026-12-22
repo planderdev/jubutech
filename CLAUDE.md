@@ -2,21 +2,21 @@
 
 ## 플랜더 프로젝트 카드
 
-> **초안 (2026-12-22, 대표 확인 전).** 저장소 문서와 실제 연결 상태에서 확인한 사실만 적었다. 운영 방식과 "미정" 항목을 대표가 확정하기 전에는 푸시·배포·환경 변수·DB 원격 변경을 하지 않는다.
+> 2026-12-22 대표 확인: 운영 방식 A 확정. "미정"·"확인 필요"로 남은 항목(도메인, Vercel 팀 플랜, Expo/EAS, 카카오·네이버, 스토어 계정)은 해당 작업 전에 대표에게 묻는다.
 
-- 운영 방식: A. 플랜더 운영형 (플랜더 자체 서비스로 보임 — **확인 필요**)
+- 운영 방식: A. 플랜더 운영형 (플랜더 자체 서비스)
 - 클라이언트: 플랜더 자체 서비스 / 담당자 미정 / 계정용 공용 이메일 미정
 - 결정 기록:
   - 2026-10-22 팀장(안이슬) PHP 데모를 UI/UX 사양으로, 앱은 Expo·관리자는 Next.js (`docs/DECISION-codebase-direction.md`)
   - 2026-11-12 Supabase `jubutech` 프로젝트 생성(월 $10, 대표 승인) (`docs/SUPABASE-connect.md`)
-  - 2026-12-22 카드 초안 작성
+  - 2026-12-22 카드 작성, 대표가 운영 방식 A 확정. 같은 날 GitHub 푸시와 개발 DB 데모 시드(체험단 8건·공지 2건) 승인
 
 | 서비스 | 소유 | 계정·팀 | 플랜더 권한 | 상태 |
 |---|---|---|---|---|
 | 도메인 | 미정 | 없음 (`*.vercel.app` 사용 중) | | 미정 |
 | GitHub | 플랜더 | `planderdev/jubutech` (공개 저장소) | 소유 | 사용 중 |
 | Vercel | 플랜더 | 팀 `planderdevs-projects` — `jubutech`(웹 관리자·랜딩), `jubutech-app`(앱 웹 미리보기), `jubutech-php-demo`(팀장 PHP 시안) | 소유 | 사용 중 — 팀 플랜(Hobby/Pro) **확인 필요** |
-| Supabase | 플랜더 | `planderdev's Org` — 프로젝트 `jubutech` (`ap-northeast-2`) | 소유 | 사용 중 (개발용 데이터) |
+| Supabase | 플랜더 | `planderdev's Org` — 프로젝트 `jubutech` (`ap-northeast-2`) | 소유 | 사용 중 (개발용 데모 데이터: 회원 7·정보 글 12·카테고리 8·체험단 8·공지 2·운영 규칙 38) |
 | Figma | 플랜더 | `planderofficial` — PLANDER_PROJECT 팀 「주부테크 앱 UI」 | 소유 | 참고용 |
 | Expo/EAS | 미정 | 로그인 안 됨 | | 미정 (스토어 빌드 전 필요) |
 | 카카오·네이버 로그인 | 미정 | 개발자 콘솔 앱 없음 | | 미정 (`docs/KAKAO-LOGIN-setup.md`) |
