@@ -13,7 +13,7 @@ await db.exec(`create schema auth; create table auth.users(id uuid primary key d
   -- Supabase 기본 권한 흉내: 새 표는 두 역할에 전체 권한이 붙는다(실제 차단은 RLS·마이그레이션의 revoke 가 한다)
   grant usage on schema public, auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;`);
-for (const f of ["0001_init", "0002_stage1", "0003_stage2", "0004_app_model", "0005_security", "0006_profiles_public_scope", "0007_profiles_self_update_guard", "0008_profile_trust", "0009_profile_channels_scope"].map((n) => `migrations/${n}.sql`).concat("seed.sql")) {
+for (const f of ["0001_init", "0002_stage1", "0003_stage2", "0004_app_model", "0005_security", "0006_profiles_public_scope", "0007_profiles_self_update_guard", "0008_profile_trust", "0009_profile_channels_scope", "0010_member_flows"].map((n) => `migrations/${n}.sql`).concat("seed.sql")) {
   try { await db.exec(readFileSync(base + f, "utf8").replace(/create extension[^;]*;/g, "")); }
   catch (e: any) { console.log("FAIL", f, e.message); process.exit(1); }
 }
