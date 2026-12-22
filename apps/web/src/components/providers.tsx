@@ -1,4 +1,5 @@
 "use client";
+import "@/lib/clock"; // 첫 import: 시계 모드·데모 날짜 옮기기
 import { useEffect } from "react";
 import { SessionProvider, useSession, signOut } from "next-auth/react";
 import { useStore } from "@/lib/store";

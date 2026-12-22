@@ -20,7 +20,8 @@
 - 데모 픽스처는 2026-10-21 을 "오늘"로 보고 적혀 있어, 앱이 시작할 때 날짜만 오늘 기준으로 통째로 옮긴다(`applyDemoShift`). DB 에서 읽은 행은 앱이 옮기지 않는다.
 - 그래서 개발 DB 의 데모 행(체험단·정보 글·공지)은 직접 옮겨 둬야 한다: `npm run db:redate` 가 지금 DB 상태를 읽어 필요한 만큼만 옮기는 SQL 을 출력한다(실행은 MCP `execute_sql` 이나 SQL 편집기). 2026-12-22 에 +62일 적용.
 - DB 의 데모 행은 그날 이후 실제 시간처럼 흘러간다(마감이 지나면 모집 종료). 다시 "오늘 기준"으로 되돌리려면 `npm run db:redate` 를 다시 돌린다. `seed.sql` 자체는 10월 날짜 그대로 둔다(생성 결과 고정).
-- 웹(admin7·광고주 센터)과 점검 스크립트는 아직 데모 시계(`DEMO_NOW`)다 — 브라우저 저장소의 고정 데이터만 다루기 때문. DB 를 붙일 때 `setClockMode("real")` 로 바꾼다.
+- 웹(admin7·광고주 센터·사용자 웹)도 같은 날 실제 시각으로 바꿨다: `apps/web/src/lib/clock.ts` 를 `lib/store.ts`·`components/providers.tsx` 가 첫 줄에서 import 한다. 웹은 원래 동작 시각(`new Date()`)은 실제였고 `DEMO_*` 픽스처만 10월 날짜라 "기한 지난 미제출" 같은 숫자가 어긋나 있었다(2건 → 스냅샷대로 1건). 브라우저 저장 키는 `jubutech:demo:v4`.
+- 점검 스크립트·시드 생성기(`check:shared`, `db:check`, `db:seed`)는 결과를 고정하려고 데모 시계 그대로 둔다.
 - 점검: `npm run check:clock`, `npm run db:verify-remote`.
 
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.
