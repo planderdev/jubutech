@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { useScreenWidth } from "@/lib/frame";
 import { Image, type ImageSource } from "expo-image";
 import { appNow, demoCampaignDeadline, demoCampaignState, type DemoCampaign, type DemoCampaignCategory } from "@jubutech/shared";
 import { Icon } from "@/components/icon";
@@ -69,7 +70,7 @@ export function CampaignCard({ campaign, onPress, width, now = appNow() }: { cam
 
 /** `.campaign-grid` — 2열, 간격 16. 그룹 카드 안(`.group-content` 패딩 16)에서 쓴다 */
 export function CampaignGrid({ campaigns, onPress, inset = SHELL.gutter * 2 + SP[16] * 2, now }: { campaigns: DemoCampaign[]; onPress: (c: DemoCampaign) => void; inset?: number; now?: string }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const cardWidth = Math.floor((width - inset - SP[16]) / 2);
   return (
     <View style={s.grid}>

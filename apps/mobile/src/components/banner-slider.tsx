@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useScreenWidth } from "@/lib/frame";
 import { Image, type ImageSource } from "expo-image";
 import type { DemoBanner } from "@jubutech/shared";
 import { P, RAD, SHELL, SP, T, typo } from "@/theme";
@@ -25,7 +26,7 @@ const BACKGROUNDS: Record<DemoBanner["background"], string> = {
  * 카드 비율 1.55, 오른쪽 아래 "1 | 2" 페이지 표시.
  */
 export function BannerSlider({ banners, onPress }: { banners: DemoBanner[]; onPress?: (b: DemoBanner) => void }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const [index, setIndex] = useState(0);
   if (!banners.length) return null;
   const slideWidth = width - SP[48];

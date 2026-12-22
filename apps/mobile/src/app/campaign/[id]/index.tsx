@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useScreenWidth } from "@/lib/frame";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { DEMO_EXAMPLE_REVIEWS, TRUST_GRADE_LABEL, brandCampaignCount, brandRatingSummary, campaignGradeGate, demoApplication, demoCampaignDeadline, demoCampaignState, demoDateLabel, demoRecommendedCampaigns, missionWithDefaults, trustScore, type BrandRatingSummary, type DemoCampaign } from "@jubutech/shared";
@@ -156,7 +157,7 @@ export default function CampaignDetail() {
 
 /** `.campaign-hero` — 정사각 갤러리 (가로 페이징) + "1 / 5" 컨트롤 */
 function Hero({ campaign }: { campaign: DemoCampaign }) {
-  const { width } = useWindowDimensions();
+  const width = useScreenWidth();
   const gallery = CAMPAIGN_GALLERY[campaign.id] ?? [];
   const count = Math.max(1, gallery.length);
   const [index, setIndex] = useState(0);
