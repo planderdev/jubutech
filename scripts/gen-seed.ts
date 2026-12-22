@@ -55,7 +55,7 @@ const out: string[] = [
   insert("comments", DEMO_COMMENTS.map(commentToRow)),
   insert("comment_likes", DEMO_COMMENTS.flatMap((c) => c.likes.map((m) => ({ comment_id: demoUuid(c.id), profile_id: demoUuid(m) })))),
   insert("point_logs", DEMO_POINTS.map(pointToRow)),
-  "-- 생활력: 트리거(apply_trust_event)가 profiles.trust_score 를 함께 올린다",
+  "-- 생활력: 트리거(apply_trust_event)가 profile_trust.score 를 함께 올린다",
   insert("trust_events", DEMO_TRUST_EVENTS.map(trustEventToRow)),
   insert("journal_entries", DEMO_JOURNALS.map(journalToRow)),
   insert("journal_goals", Object.entries(DEMO_JOURNAL_GOALS).flatMap(([m, goals]) => Object.entries(goals).map(([month, days]) => ({ profile_id: demoUuid(m), month, target_days: days })))),

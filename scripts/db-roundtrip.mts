@@ -1,5 +1,5 @@
 /**
- * DB 왕복 검증 — `npm run db:check`. 임베디드 Postgres(PGlite)에 0001~0004 + seed.sql 을 적용하고,
+ * DB 왕복 검증 — `npm run db:check`. 임베디드 Postgres(PGlite)에 0001~0008 + seed.sql 을 적용하고,
  * 행을 db-map.ts 로 다시 앱 객체로 바꿔 DEMO_* 와 같은지 본다. Supabase 없이 스키마·시드·변환을 함께 확인하는 용도.
  * auth 스키마는 흉내만 낸다(RLS 정책은 만들어지기만 하고 검사하지 않는다).
  */
@@ -10,7 +10,7 @@ const sh: any = (shm as any).default ?? shm;
 const base = new URL("../supabase/", import.meta.url).pathname;
 const db = new PGlite();
 await db.exec(`create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb); create function auth.uid() returns uuid language sql as 'select null::uuid'; create role anon; create role authenticated;`);
-for (const f of ["migrations/0001_init.sql", "migrations/0002_stage1.sql", "migrations/0003_stage2.sql", "migrations/0004_app_model.sql", "seed.sql"]) {
+for (const f of ["0001_init", "0002_stage1", "0003_stage2", "0004_app_model", "0005_security", "0006_profiles_public_scope", "0007_profiles_self_update_guard", "0008_profile_trust"].map((n) => `migrations/${n}.sql`).concat("seed.sql")) {
   try { await db.exec(readFileSync(base + f, "utf8").replace(/create extension[^;]*;/g, "")); console.log("ok", f); }
   catch (e: any) { console.log("FAIL", f, e.message); process.exit(1); }
 }
@@ -40,7 +40,7 @@ same("comments", (await q("select * from comments")).map((r) => sh.rowToComment(
 same("points", (await q("select * from point_logs")).map(sh.rowToPoint), sh.DEMO_POINTS.map((p) => ({ ...p, createdAt: date10(p.createdAt) })));
 same("trust", (await q("select * from trust_events")).map(sh.rowToTrustEvent), sh.DEMO_TRUST_EVENTS.map((e) => ({ ...e, createdAt: date10(e.createdAt) })));
 same("journals", (await q("select * from journal_entries")).map(sh.rowToJournal), sh.DEMO_JOURNALS);
-const ts = await q("select nickname, trust_score, points from profiles where role = 'member' order by nickname");
+const ts = await q("select p.nickname, coalesce(t.score, 0)::int as trust_score, p.points from profiles p left join profile_trust t on t.profile_id = p.id where p.role = 'member' order by p.nickname");
 console.log("trust_score", JSON.stringify(ts));
 const scores = sh.trustScores(sh.DEMO_TRUST_EVENTS);
 for (const m of sh.DEMO_MEMBERS) { const row = ts.find((r) => r.nickname === m.nickname); if ((row?.trust_score ?? 0) !== (scores[m.id] ?? 0)) { fails++; console.log("FAIL trust_score", m.id); } }

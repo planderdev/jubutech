@@ -7,7 +7,7 @@
 | 항목 | 상태 |
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
-| 스키마 | `0001`~`0007` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한) |
+| 스키마 | `0001`~`0008` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한 / `0008_profile_trust.sql`: 생활력 점수 분리) |
 | 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
 | 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
@@ -57,12 +57,22 @@
 
 - 회원이 직접 바꿀 수 있는 열: `nickname`·`region`·`tags`·`intro`·`brand`. 그 밖의 열이 하나라도 달라지면 수정 전체를 거절한다(오류 코드 `42501`).
 - 방식: `profiles` 의 `before update` 트리거(`guard_profile_self_update`). **허용 목록**이라 나중에 열을 추가해도 기본은 "회원이 못 바꿈"이다. 회원이 바꿀 수 있어야 하는 열을 추가하면 함수의 `editable` 목록에 넣는다.
-- 막지 않는 경로: 관리자(`is_admin()`), `service_role`, 그리고 SECURITY DEFINER 함수·트리거(생활력 반영 `apply_trust_event`, 앞으로 만들 포인트 적립). **포인트·레벨·배지를 바꾸는 기능은 앱에서 `profiles` 를 직접 고치지 말고 서버 쪽 함수로 만든다.**
+- 막지 않는 경로: 관리자(`is_admin()`), `service_role`, 그리고 SECURITY DEFINER 함수(앞으로 만들 포인트 적립 등). 생활력 점수는 0008 부터 `profiles` 가 아니라 `profile_trust` 에 있다. **포인트·레벨·배지를 바꾸는 기능은 앱에서 `profiles` 를 직접 고치지 말고 서버 쪽 함수로 만든다.**
 - 열 권한(`grant update (열)`)으로 하지 않은 이유: 그러면 관리자가 자기 로그인으로 회원 정지·포인트 조정을 못 하게 된다.
-- 확인 범위: 동작은 `npm run check:rls` 로 임베디드 Postgres 에서 확인했다(회원의 8개 열 수정 거절, 허용 5개 열 수정 통과, 관리자·서버 함수·생활력 트리거 통과). 개발 DB 에서는 트리거가 걸려 있고 켜져 있는 것까지 확인했다 — 실제 로그인 토큰으로 해 보는 확인은 로그인 연결 뒤에 한다.
+- 확인 범위: 동작은 `npm run check:rls` 로 임베디드 Postgres 에서 확인했다(회원의 7개 열 수정 거절, 허용 5개 열 수정 통과, 관리자·서버 함수·생활력 트리거 통과). 개발 DB 에서는 트리거가 걸려 있고 켜져 있는 것까지 확인했다 — 실제 로그인 토큰으로 해 보는 확인은 로그인 연결 뒤에 한다.
+
+### 생활력 점수를 본인에게도 안 보이게 (2026-12-22 적용, `0008_profile_trust.sql`)
+
+점검에서 나온 문제: 점수가 `profiles.trust_score` 열에 있어서 본인 행을 읽을 수 있는 회원은 자기 점수도 읽을 수 있었다. 운영 규칙 `trust.visibleToUsers=false` 와 어긋났다.
+
+- 점수를 **`profile_trust` 표**(`profile_id`·`score`·`updated_at`)로 옮기고 `profiles.trust_score` 열은 없앴다. 행이 없으면 0점이다(이벤트가 한 번이라도 쌓여야 행이 생긴다).
+- 읽기는 변동 이력(`trust_events`)과 같은 규칙: 관리자는 항상, 본인은 `app_settings` 의 `trust.visibleToUsers` 가 `true` 일 때만. 관리자 설정에서 규칙을 켜면 DB 도 따라 열린다.
+- 쓰기는 누구에게도 열지 않았다(API 역할은 읽기 권한만). 점수는 `trust_events` 에 이벤트가 들어갈 때 트리거(`apply_trust_event`)만 고친다. 관리자가 점수를 조정할 때도 이벤트를 넣는다.
+- 열 권한(`grant select (열)`)으로 막지 않은 이유: 그러면 `profiles` 의 `select *` 가 전부 실패하고 관리자도 자기 로그인으로 점수를 못 읽는다.
+- 개발 DB 의 점수는 7명 모두 0점이었다(생활력 이벤트를 넣은 적이 없다) — 열을 없애며 잃은 값은 없다. 데이터가 있는 DB 에 적용해도 점수가 보존되는 것은 로컬에서 확인했다.
+- 확인: 공개 키로 `profile_trust` 는 권한 거부(42501), `profiles.trust_score` 는 없는 열(42703). 회원·관리자 역할별 동작은 `npm run check:rls`. `npm run db:check` 도 이제 0001~0008 전체를 적용해 본다.
 
 **아직 남은 것 (미적용, 결정 필요):**
-- 본인은 자기 `trust_score` 를 읽을 수 있다. 운영 규칙(`trust.visibleToUsers=false`)과 맞추려면 열 권한을 따로 막아야 한다.
 - `profile_channels: public read` 도 `using (true)` 다(지금 0행). 회원의 SNS 주소·팔로워 수를 누구에게까지 보일지 정해야 한다.
 
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.

@@ -1,6 +1,6 @@
 /**
  * 1-2 생활력(신뢰도) — 관리자 전용 점수. 순수 함수: 점수 합산·등급, 이벤트 생성(규칙표 `trustDelta`), 기한 초과 일일 점검, 응모 제한.
- * 점수는 이벤트 delta 의 합(DB `profiles.trust_score` 와 같은 정의, 시작 0). 사용자 노출은 `rules.trust.visibleToUsers` 가 true 일 때만.
+ * 점수는 이벤트 delta 의 합(DB `profile_trust.score` 와 같은 정의, 시작 0). 사용자 노출은 `rules.trust.visibleToUsers` 가 true 일 때만.
  */
 
 import { DEFAULT_RULES, trustDelta, type AppRules } from "./rules";

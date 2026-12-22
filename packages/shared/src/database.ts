@@ -1,6 +1,6 @@
 // Supabase 데이터베이스 타입 — 프로젝트 jubutech(khepqjkblymwzuufzull) 에서 생성 (2026-11-12, 0001~0005 적용 후, MCP generate_typescript_types).
 // 마이그레이션을 바꾸면 다시 생성한다. 손으로 고치지 않는다.
-// 2026-12-22 0006: 스키마 변화가 함수 1개(public_profiles)뿐이라 그 항목만 생성기 형식으로 더했다. 다음에 테이블·열이 바뀌면 전체를 다시 생성한다.
+// 2026-12-22 0006·0008: 함수 public_profiles 추가, profiles.trust_score → profile_trust 표. 이 두 가지만 생성기 형식으로 손으로 반영했다(전체 재생성은 아직 안 함 — 다음 스키마 변경 때 MCP 로 전체를 다시 생성해 맞춘다).
 export type Json =
   | string
   | number
@@ -1131,6 +1131,32 @@ export type Database = {
           },
         ]
       }
+      profile_trust: {
+        Row: {
+          profile_id: string
+          score: number
+          updated_at: string
+        }
+        Insert: {
+          profile_id: string
+          score?: number
+          updated_at?: string
+        }
+        Update: {
+          profile_id?: string
+          score?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_trust_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           account_status: string
@@ -1147,7 +1173,6 @@ export type Database = {
           region: string | null
           role: Database["public"]["Enums"]["user_role"]
           tags: string[]
-          trust_score: number
         }
         Insert: {
           account_status?: string
@@ -1164,7 +1189,6 @@ export type Database = {
           region?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           tags?: string[]
-          trust_score?: number
         }
         Update: {
           account_status?: string
@@ -1181,7 +1205,6 @@ export type Database = {
           region?: string | null
           role?: Database["public"]["Enums"]["user_role"]
           tags?: string[]
-          trust_score?: number
         }
         Relationships: []
       }

@@ -9,6 +9,7 @@
 - 결정 기록:
   - 2026-10-22 팀장(안이슬) PHP 데모를 UI/UX 사양으로, 앱은 Expo·관리자는 Next.js (`docs/DECISION-codebase-direction.md`)
   - 2026-11-12 Supabase `jubutech` 프로젝트 생성(월 $10, 대표 승인) (`docs/SUPABASE-connect.md`)
+  - 2026-12-22 생활력 점수 본인 비공개(대표 승인): 개발 DB 에 0008 적용 — 점수를 profile_trust 표로 분리, profiles.trust_score 열 삭제(모두 0점이라 손실 없음). 본인은 trust.visibleToUsers 를 켰을 때만 읽음
   - 2026-12-22 프로필 본인 수정 가능 항목 제한(대표 승인): 개발 DB 에 0007 적용 — 회원은 닉네임·지역·태그·소개·브랜드만 직접 수정, 포인트·생활력·레벨·배지·계정 상태는 관리자·서버 함수만
   - 2026-12-22 프로필 공개 범위 축소(대표 승인): 개발 DB 에 0006 적용 — profiles 는 본인·관리자만 읽고, 공개는 public_profiles(ids) 5개 열만
   - 2026-12-22 관리자 웹(apps/web)도 실제 시각 기준으로 변경(대표 요청). 운영 사이트(jubutech.vercel.app) 재배포는 하지 않음
