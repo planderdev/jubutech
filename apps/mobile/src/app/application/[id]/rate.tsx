@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, canRateBrand, type BrandRating } from "@jubutech/shared";
+import { canRateBrand, type BrandRating } from "@jubutech/shared";
 import { EmptyState, PageTitle } from "@/components/campaign";
 import { BottomCta, Field, InfoBox } from "@/components/form";
 import { Icon } from "@/components/icon";
@@ -10,6 +10,7 @@ import { AppScreen, ContentSection } from "@/components/screen";
 import { Button } from "@/components/ui";
 import { noticeDialog } from "@/lib/dialog";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { P, SP, T, typo } from "@/theme";
 
 const ON_TIME: { key: BrandRating["shippedOnTime"]; label: string }[] = [{ key: "yes", label: "제때 왔어요" }, { key: "no", label: "늦었어요" }];
@@ -17,11 +18,12 @@ const MATCH: { key: BrandRating["matchedGuide"]; label: string }[] = [{ key: "ye
 
 /** 광고주 평가 (기획안 1-2 상호 평가) — 별점 · 제때 발송 · 안내 일치 · 한 줄 의견. 광고주에게는 닉네임 없이 통계로만 간다 */
 export default function RateBrand() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { applications, reviews, brandRatings, member, rateBrand } = useDemo();
   const a = applications.find((x) => x.id === id && x.memberId === member.id);
-  const c = a ? DEMO_CAMPAIGNS.find((x) => x.id === a.campaignId) : undefined;
+  const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
   const r = reviews.find((x) => x.applicationId === id);
   const [stars, setStars] = useState(0);
   const [onTime, setOnTime] = useState<BrandRating["shippedOnTime"]>(c?.shipping ? "yes" : "na");

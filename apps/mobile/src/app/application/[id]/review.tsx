@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, checkReview, demoReview, isSafeUrl, missionWithDefaults, reviewCharCount, reviewCheckSummary, type LinkStatus, type ReviewCheck } from "@jubutech/shared";
+import { checkReview, demoReview, isSafeUrl, missionWithDefaults, reviewCharCount, reviewCheckSummary, type LinkStatus, type ReviewCheck } from "@jubutech/shared";
 import { ChipRow, EmptyState } from "@/components/campaign";
 import { BottomCta, Field, InfoBox } from "@/components/form";
 import { CheckResultList, MissionChecklist, PhotoStepper } from "@/components/review";
@@ -10,6 +10,7 @@ import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, GroupCard, GroupSection, IconButton } from "@/components/ui";
 import { AiAssist } from "@/components/ai-assist";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { ELEV, RAD, SP, T, typo } from "@/theme";
 
 type Mode = "link" | "write";
@@ -24,12 +25,13 @@ const MODES: { key: Mode; label: string }[] = [
  * 검사 미통과면 결과 시트에서 고치거나 그대로 제출(운영팀 확인)할 수 있다 — PHP 와 같이 제출 자체는 막지 않는다.
  */
 export default function ReviewForm() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useDemo();
   const rules = store.rules;
   const a = store.applications.find((x) => x.id === id && x.memberId === store.member.id);
-  const c = a ? DEMO_CAMPAIGNS.find((x) => x.id === a.campaignId) : undefined;
+  const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
   const r = a ? demoReview(a.id, store.reviews) : undefined;
   const mission = useMemo(() => missionWithDefaults(rules, c?.mission), [c, rules]);
   const isSurvey = c?.channel === "설문";

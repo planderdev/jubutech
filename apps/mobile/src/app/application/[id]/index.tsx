@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Linking, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, DEMO_CAMPAIGN_STATE_LABEL, REVIEW_STATUS, demoAppStatus, demoApplicationNext, canRateBrand, demoCampaignState, demoDateLabel, demoReview, missionWithDefaults, reviewCheckSummary } from "@jubutech/shared";
+import { DEMO_CAMPAIGN_STATE_LABEL, REVIEW_STATUS, demoAppStatus, demoApplicationNext, canRateBrand, demoCampaignState, demoDateLabel, demoReview, missionWithDefaults, reviewCheckSummary } from "@jubutech/shared";
 import { DateRow, EmptyState } from "@/components/campaign";
 import { Accordion, Field } from "@/components/form";
 import { CheckResultList, MissionChecklist } from "@/components/review";
@@ -9,6 +9,7 @@ import { AppScreen, ContentSection } from "@/components/screen";
 import { Badge, Button, GroupCard, GroupSection, TextButton } from "@/components/ui";
 import { ApplicationCard } from "@/app/(tabs)/campaigns/applications";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { SHELL, SP, T, typo } from "@/theme";
 
 /**
@@ -16,12 +17,13 @@ import { SHELL, SP, T, typo } from "@/theme";
  * 상태 제목 → 응모한 체험 카드 → 참여 일정 → 내 신청 내용 → (후기 검토) → (배송 정보) → 버튼들.
  */
 export default function ApplicationDetail() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { id, complete, submitted } = useLocalSearchParams<{ id: string; complete?: string; submitted?: string }>();
   const store = useDemo();
   const rules = store.rules;
   const a = store.applications.find((x) => x.id === id && x.memberId === store.member.id);
-  const c = a ? DEMO_CAMPAIGNS.find((x) => x.id === a.campaignId) : undefined;
+  const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
   const r = a ? demoReview(a.id, store.reviews) : undefined;
   const [recipient, setRecipient] = useState(a?.shipping?.recipient ?? "");
   const [address, setAddress] = useState(a?.shipping?.address ?? "");

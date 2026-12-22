@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { CONSENT_SUMMARY, DEMO_CAMPAIGNS, demoApplication, demoCampaignState } from "@jubutech/shared";
+import { CONSENT_SUMMARY, demoApplication, demoCampaignState } from "@jubutech/shared";
 import { EmptyState, PageTitle } from "@/components/campaign";
 import { BottomCta, Checkbox, Field, InfoBox } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, TextButton } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { SP, T, typo } from "@/theme";
 
 const CONTACT_RE = /^01[0-9][- ]?\d{3,4}[- ]?\d{4}$/;
@@ -17,10 +18,11 @@ const URL_RE = /^https?:\/\/\S+$/i;
  * 기본 정보(닉네임·연락처·채널 URL) → 신청 사유·추가 질문 → 동의 → 응모하기. 검증 규칙은 actions.php `apply` 와 같다.
  */
 export default function CampaignApply() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useDemo();
-  const c = DEMO_CAMPAIGNS.find((x) => x.id === id);
+  const c = campaigns.find((x) => x.id === id);
   const already = c ? demoApplication(store.member.id, c.id, store.applications) : undefined;
 
   const [step, setStep] = useState(0);

@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, WALLET_KIND_LABEL, dailyGoalProgress, walletKindOf, walletNextAction, walletSummary, type DemoPoint, type WalletNextAction } from "@jubutech/shared";
+import { WALLET_KIND_LABEL, dailyGoalProgress, walletKindOf, walletNextAction, walletSummary, type DemoPoint, type WalletNextAction } from "@jubutech/shared";
 import { Icon } from "@/components/icon";
 import { GroupCard, GroupSection } from "@/components/ui";
+import { useContent } from "@/lib/content";
 import { useDemo } from "@/lib/demo-store";
 import { P, RAD, SP, T, typo } from "@/theme";
 
@@ -11,9 +12,10 @@ export const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 /** 내 지갑 집계 + 다음 할 일 — 마이 탭 카드와 `/wallet` 이 같이 쓴다 */
 export function useWallet() {
   const store = useDemo();
+  const { campaigns } = useContent();
   const entries = store.points.filter((p) => p.memberId === store.member.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const summary = walletSummary(entries, store.now);
-  const next = walletNextAction({ memberId: store.member.id, applications: store.applications, campaigns: DEMO_CAMPAIGNS, reviews: store.reviews, savedCount: store.saved.length, rules: store.rules, now: store.now });
+  const next = walletNextAction({ memberId: store.member.id, applications: store.applications, campaigns, reviews: store.reviews, savedCount: store.saved.length, rules: store.rules, now: store.now });
   return { entries, summary, next, rules: store.rules, now: store.now };
 }
 

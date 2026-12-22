@@ -1,6 +1,7 @@
 import { Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_NOTICES, demoDateLabel } from "@jubutech/shared";
+import { demoDateLabel } from "@jubutech/shared";
+import { useContent } from "@/lib/content";
 import { PageTitle } from "@/components/campaign";
 import { Accordion } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
@@ -11,7 +12,8 @@ import { SP, T, typo } from "@/theme";
 export default function Notices() {
   const router = useRouter();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/my" as Href));
-  const rows = [...DEMO_NOTICES].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
+  const { notices } = useContent();
+  const rows = [...notices].sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
   return (
     <AppScreen title="공지사항" onBack={back} tabBar={false}>
       <ContentSection><PageTitle title="공지사항" /></ContentSection>

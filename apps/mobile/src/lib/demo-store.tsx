@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { DEFAULT_NOTIFY_PREFS, EMPTY_SUBSIDY_PROFILE, DEMO_APPLICATIONS, DEMO_BRAND_RATINGS, DEMO_CAMPAIGNS, DEMO_COMMENTS, DEMO_INVITE_CODES, DEMO_JOURNALS, DEMO_JOURNAL_GOALS, DEMO_MEMBERS, DEMO_MODERATION_WORDS, DEMO_NOTIFICATIONS, DEMO_NOW, DEMO_POINTS, DEMO_POSTS, DEMO_REPORTS, DEMO_REVIEWS, DEMO_SAVED, DEMO_TRUST_EVENTS, REDEEM_MESSAGE, applyBlockedUntil, campaignGradeGate, canRateBrand, demoApplication, demoCampaignState, ensureInviteCode, hasTrustEvent, makeNotification, makeTrustEvent, moderateText, moderationMessage, moderationNote, redeemInviteCode, resolveRules, shouldAutoHide, subsidyDueAlerts, trustScore, TRUST_GRADE_LABEL, type CommunityTopic, type DemoApplication, type DemoJournal, type JournalInput, type DemoCampaign, type DemoComment, type DemoMember, type DemoNotification, type DemoPoint, type DemoPost, type DemoReport, type Inquiry, type InquiryCategory, type AppRules, type BrandRating, type InviteCode, type NotifyEvent, type NotifyPrefs, type Review, type SubsidyProfile, type RuleKey, type ReviewCheck, type ReviewStatus, type TrustEvent } from "@jubutech/shared";
+import { DEFAULT_NOTIFY_PREFS, EMPTY_SUBSIDY_PROFILE, DEMO_APPLICATIONS, DEMO_BRAND_RATINGS, DEMO_COMMENTS, DEMO_INVITE_CODES, DEMO_JOURNALS, DEMO_JOURNAL_GOALS, DEMO_MEMBERS, DEMO_MODERATION_WORDS, DEMO_NOTIFICATIONS, DEMO_NOW, DEMO_POINTS, DEMO_POSTS, DEMO_REPORTS, DEMO_REVIEWS, DEMO_SAVED, DEMO_TRUST_EVENTS, REDEEM_MESSAGE, applyBlockedUntil, campaignGradeGate, canRateBrand, demoApplication, demoCampaignState, ensureInviteCode, hasTrustEvent, makeNotification, makeTrustEvent, moderateText, moderationMessage, moderationNote, redeemInviteCode, resolveRules, shouldAutoHide, subsidyDueAlerts, trustScore, TRUST_GRADE_LABEL, type CommunityTopic, type DemoApplication, type DemoJournal, type JournalInput, type DemoCampaign, type DemoComment, type DemoMember, type DemoNotification, type DemoPoint, type DemoPost, type DemoReport, type Inquiry, type InquiryCategory, type AppRules, type BrandRating, type InviteCode, type NotifyEvent, type NotifyPrefs, type Review, type SubsidyProfile, type RuleKey, type ReviewCheck, type ReviewStatus, type TrustEvent } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { presentLocalNotification } from "@/lib/push";
 import { planReviewReminders, planSubsidyReminders, syncReviewReminders, syncSubsidyReminders } from "@/lib/reminders";
@@ -115,8 +115,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const skipPersist = useRef(true);
   const member = DEMO_MEMBERS[0];
-  const rules = useMemo(() => resolveRules(state.ruleOverrides), [state.ruleOverrides]);
   const content = useContent();
+  /** 운영 규칙: 기본값 ← app_settings(DB, admin7 에서 바꾼 값) ← 이 기기의 검토용 덮어쓰기 */
+  const rules = useMemo(
+    () => resolveRules([...(content.ruleRows ?? []), ...Object.entries(state.ruleOverrides).map(([key, value]) => ({ key, value }))]),
+    [content.ruleRows, state.ruleOverrides],
+  );
+  const campaigns = content.campaigns;
   const rulesRef = useRef(rules);
   rulesRef.current = rules;
 
@@ -215,7 +220,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     // 검수 결과 알림 — 운영에서는 서버(관리자·광고주 저장 시점)가 보낸다
     const target = state.reviews.find((x) => x.id === reviewId);
     const targetApp = target ? state.applications.find((x) => x.id === target.applicationId) : undefined;
-    const brand = targetApp ? DEMO_CAMPAIGNS.find((x) => x.id === targetApp.campaignId)?.brand ?? "체험단" : "체험단";
+    const brand = targetApp ? campaigns.find((x) => x.id === targetApp.campaignId)?.brand ?? "체험단" : "체험단";
     if (targetApp && status === "approved") notify({ kind: "review_approved", applicationId: targetApp.id, brand, amount: rulesRef.current.reward.reviewAmount });
     if (targetApp && status === "revision") notify({ kind: "review_revision", applicationId: targetApp.id, brand, feedback });
     if (targetApp && status === "rejected") notify({ kind: "review_rejected", applicationId: targetApp.id, brand, feedback });
@@ -232,7 +237,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       // 1-3: 후기 승인 1건 = `reward.reviewAmount` 적립 (같은 후기에 두 번 쌓지 않는다) + 받은 제품 가치를 따로 기록
       if (r && status === "approved" && !s.points.some((p) => p.refType === "review" && p.refId === r.id)) {
         const a = s.applications.find((x) => x.id === r.applicationId);
-        const c = a ? DEMO_CAMPAIGNS.find((x) => x.id === a.campaignId) : undefined;
+        const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
         const createdAt = DEMO_NOW; // 데모 시계(DEMO_NOW) 기준 — 지갑의 "오늘 번 돈" 과 맞춘다 (apply 의 appliedAt 과 같은 규칙)
         points = [{ id: `pt${Date.now().toString(36)}`, memberId: a?.memberId ?? member.id, amount: rulesRef.current.reward.reviewAmount, kind: "review", reason: `후기 리워드 · ${c?.brand ?? "체험단"}`, refType: "review", refId: r.id, createdAt }, ...points];
         if (c && c.benefitValue && c.benefitValue > 0 && !s.points.some((p) => p.refType === "campaign" && p.refId === c.id && p.memberId === (a?.memberId ?? member.id)))
@@ -240,7 +245,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       }
       return { ...s, reviews, points, trustEvents };
     });
-  }, [member.id, notify, state.applications, state.reviews]);
+  }, [member.id, notify, state.applications, state.reviews, campaigns]);
 
   const myInviteCode = useCallback<DemoStore["myInviteCode"]>(() => {
     const r = ensureInviteCode(state.inviteCodes, member.id, DEMO_NOW);
@@ -273,8 +278,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return;
     const mine = state.applications.filter((a) => a.memberId === member.id);
-    syncReviewReminders(planReviewReminders(mine, DEMO_CAMPAIGNS, state.reviews, rules)).catch(() => {});
-  }, [hydrated, state.applications, state.reviews, member.id, rules]);
+    syncReviewReminders(planReviewReminders(mine, campaigns, state.reviews, rules)).catch(() => {});
+  }, [hydrated, state.applications, state.reviews, member.id, rules, campaigns]);
 
   const toggleSaved = useCallback<DemoStore["toggleSaved"]>((articleId) => {
     setState((s) => ({ ...s, saved: s.saved.includes(articleId) ? s.saved.filter((x) => x !== articleId) : [...s.saved, articleId] }));
@@ -406,13 +411,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const rateBrand = useCallback<DemoStore["rateBrand"]>((input) => {
     const a = state.applications.find((x) => x.id === input.applicationId && x.memberId === member.id);
     const r = state.reviews.find((x) => x.applicationId === input.applicationId);
-    const c = a ? DEMO_CAMPAIGNS.find((x) => x.id === a.campaignId) : undefined;
+    const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
     if (!a || !c || !canRateBrand(a, r, state.brandRatings)) return { ok: false, message: "평가할 수 있는 체험이 아니에요." };
     if (input.stars < 1 || input.stars > 5) return { ok: false, message: "별점을 골라 주세요." };
     const row: BrandRating = { id: `br${Date.now().toString(36)}`, applicationId: a.id, campaignId: c.id, brand: c.brand, memberId: member.id, stars: input.stars, shippedOnTime: input.shippedOnTime, matchedGuide: input.matchedGuide, comment: input.comment.trim() || undefined, status: "visible", createdAt: DEMO_NOW };
     setState((s) => ({ ...s, brandRatings: [row, ...s.brandRatings] }));
     return { ok: true, message: "평가를 남겼어요. 고마워요!" };
-  }, [state.applications, state.reviews, state.brandRatings, member.id]);
+  }, [state.applications, state.reviews, state.brandRatings, member.id, campaigns]);
 
   const setRuleOverride = useCallback<DemoStore["setRuleOverride"]>((key, value) => {
     setState((s) => ({ ...s, ruleOverrides: { ...s.ruleOverrides, [key]: value } }));

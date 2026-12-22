@@ -1,12 +1,13 @@
 import { Share, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, PARTNER_GUIDE, referralLinks } from "@jubutech/shared";
+import { PARTNER_GUIDE, referralLinks } from "@jubutech/shared";
 import { EmptyState, PageTitle } from "@/components/campaign";
 import { InfoBox } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, GroupCard, GroupSection, ListHeader } from "@/components/ui";
 import { noticeDialog } from "@/lib/dialog";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { RAD, SP, T, typo } from "@/theme";
 
 /**
@@ -14,13 +15,14 @@ import { RAD, SP, T, typo } from "@/theme";
  * 쿠팡 파트너스 약관·리서치 결과에 따라 "앱이 나눠 준다 / 가이드만 한다"가 정해진다.
  */
 export default function Referral() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { rules, member, applications, reviews, myInviteCode } = useDemo();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/my" as Href));
   if (!rules.referral.enabled) {
     return <AppScreen title="추천 링크" onBack={back} tabBar={false}><ContentSection><EmptyState icon="link" title="추천 링크를 준비하고 있어요" text="체험한 제품을 지인에게 추천하는 기능이에요. 조건이 정해지면 알려 드릴게요." /></ContentSection></AppScreen>;
   }
-  const links = referralLinks(member.id, myInviteCode().code, applications, reviews, DEMO_CAMPAIGNS);
+  const links = referralLinks(member.id, myInviteCode().code, applications, reviews, campaigns);
   const share = async (message: string) => {
     try {
       await Share.share({ message });

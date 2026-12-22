@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, demoCampaignDeadline, demoCampaignState, demoVisibleCampaigns } from "@jubutech/shared";
+import { demoCampaignDeadline, demoCampaignState, demoVisibleCampaigns } from "@jubutech/shared";
 import { Icon } from "@/components/icon";
 import { useWallet, won } from "@/components/wallet";
 import { useContent } from "@/lib/content";
@@ -16,7 +16,7 @@ export function MoneyCards() {
   const content = useContent();
   const { summary, next } = useWallet();
   const mine = store.applications.filter((a) => a.memberId === store.member.id && a.selectionStatus !== "cancelled");
-  const closing = demoVisibleCampaigns(DEMO_CAMPAIGNS, store.now)
+  const closing = demoVisibleCampaigns(content.campaigns, store.now)
     .filter((c) => demoCampaignState(c, store.now) === "open" && !mine.some((a) => a.campaignId === c.id))
     .sort((a, b) => Date.parse(a.recruitmentEndAt) - Date.parse(b.recruitmentEndAt))[0];
   const region = store.member.region;

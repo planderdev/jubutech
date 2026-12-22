@@ -2,13 +2,14 @@ import { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, DEMO_EXAMPLE_REVIEWS, TRUST_GRADE_LABEL, brandCampaignCount, brandRatingSummary, campaignGradeGate, demoApplication, demoCampaignDeadline, demoCampaignState, demoDateLabel, demoRecommendedCampaigns, missionWithDefaults, trustScore, type BrandRatingSummary, type DemoCampaign } from "@jubutech/shared";
+import { DEMO_EXAMPLE_REVIEWS, TRUST_GRADE_LABEL, brandCampaignCount, brandRatingSummary, campaignGradeGate, demoApplication, demoCampaignDeadline, demoCampaignState, demoDateLabel, demoRecommendedCampaigns, missionWithDefaults, trustScore, type BrandRatingSummary, type DemoCampaign } from "@jubutech/shared";
 import { CAMPAIGN_GALLERY, CampaignGrid, CampaignVisual, DateRow, EmptyState, MissionRow, Stars } from "@/components/campaign";
 import { Accordion, BottomCta } from "@/components/form";
 import { Icon } from "@/components/icon";
 import { AppScreen } from "@/components/screen";
 import { Badge, Button, IconButton } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { CTRL, RAD, SHELL, SP, T, typo } from "@/theme";
 
 const SECTIONS = [
@@ -23,6 +24,7 @@ type SectionKey = (typeof SECTIONS)[number]["key"];
  * 히어로(정사각 갤러리) → 요약(배지·브랜드·제목·혜택·인원/채널) → 앵커 탭 → 체험 소개(설명·리뷰·상품정보) → 체험 일정·미션 → 참여 안내 → 추천 → 고정 CTA.
  */
 export default function CampaignDetail() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { applications, member, now, rules, trustEvents, brandRatings } = useDemo();
@@ -31,7 +33,7 @@ export default function CampaignDetail() {
   const [active, setActive] = useState<SectionKey>("overview");
   const [moreCount, setMoreCount] = useState(2);
 
-  const c = DEMO_CAMPAIGNS.find((x) => x.id === id);
+  const c = campaigns.find((x) => x.id === id);
   if (!c) {
     return (
       <AppScreen title="체험단 상세" onBack={() => router.back()} tabBar={false}>
@@ -44,7 +46,7 @@ export default function CampaignDetail() {
   const a = demoApplication(member.id, c.id, applications);
   const stateLabel = state === "open" ? `모집 중 · ${demoCampaignDeadline(c, now)}` : demoCampaignDeadline(c, now);
   const mission = missionWithDefaults(rules, c.mission);
-  const recommended = demoRecommendedCampaigns(c, DEMO_CAMPAIGNS, now);
+  const recommended = demoRecommendedCampaigns(c, campaigns, now);
   const shown = recommended.slice(0, moreCount);
 
   const jump = (key: SectionKey) => {
@@ -94,7 +96,7 @@ export default function CampaignDetail() {
         </View>
       </View>
 
-      <BrandBlock brand={c.brand} summary={brandRatingSummary(brandRatings, c.brand, rules)} counts={brandCampaignCount(DEMO_CAMPAIGNS, c.brand, now)} />
+      <BrandBlock brand={c.brand} summary={brandRatingSummary(brandRatings, c.brand, rules)} counts={brandCampaignCount(campaigns, c.brand, now)} />
 
       <View style={s.anchorWrap}>
         <View style={s.anchors} accessibilityRole="tablist">

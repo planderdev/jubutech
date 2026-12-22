@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_CAMPAIGNS, demoAppStatus, demoApplicationNext, demoDateLabel, demoReview, type DemoAppStatusLabel, type DemoApplication, type DemoCampaign } from "@jubutech/shared";
+import { demoAppStatus, demoApplicationNext, demoDateLabel, demoReview, type DemoAppStatusLabel, type DemoApplication, type DemoCampaign } from "@jubutech/shared";
 import { CampaignVisual, ChipRow, EmptyState, PageTitle } from "@/components/campaign";
 import { Icon } from "@/components/icon";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { Badge, GroupCard, GroupSection } from "@/components/ui";
 import { useDemo, useMyApplications } from "@/lib/demo-store";
+import { useContent } from "@/lib/content";
 import { CTRL, SP, T, typo } from "@/theme";
 
 type Filter = "" | DemoAppStatusLabel;
@@ -23,12 +24,13 @@ const FILTERS: { key: Filter; label: string }[] = [
 
 /** 내 응모 — PHP `applicationList()` (`/applications?status`): 제목 → 상태 칩 → 응모 카드 목록 */
 export default function Applications() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("");
   const mine = useMyApplications();
   const { reviews } = useDemo();
   const rows = mine
-    .map((a) => ({ a, c: DEMO_CAMPAIGNS.find((c) => c.id === a.campaignId), r: demoReview(a.id, reviews) }))
+    .map((a) => ({ a, c: campaigns.find((c) => c.id === a.campaignId), r: demoReview(a.id, reviews) }))
     .filter(({ a, r }) => !filter || demoAppStatus(a, r) === filter);
 
   return (

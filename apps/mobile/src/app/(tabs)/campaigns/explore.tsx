@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { demoCampaignClosingSoon, demoCampaignState, demoVisibleCampaigns, type DemoCampaign, type DemoCampaignCategory } from "@jubutech/shared";
+import { useContent } from "@/lib/content";
 import { CampaignGrid, ChipRow, EmptyState, Pagination } from "@/components/campaign";
 import { SearchInput } from "@/components/form";
 import { Icon } from "@/components/icon";
@@ -26,6 +27,7 @@ const PER_PAGE = 6;
  * 검색 → 상태 칩 → 분류 라벨 + 필터 시트 → 2열 그리드(6개/페이지) → 페이지네이션.
  */
 export default function CampaignExplore() {
+  const { campaigns } = useContent();
   const router = useRouter();
   const params = useLocalSearchParams<{ q?: string; state?: string; category?: string }>();
   const [q, setQ] = useState(params.q ?? "");
@@ -51,14 +53,14 @@ export default function CampaignExplore() {
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return demoVisibleCampaigns().filter((c) => {
+    return demoVisibleCampaigns(campaigns).filter((c) => {
       const s = demoCampaignState(c);
       if (category && c.categoryId !== category) return false;
       if (state && (state === "soon" ? !demoCampaignClosingSoon(c) : s !== state)) return false;
       if (needle && !`${c.title} ${c.brand}`.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [query, state, category]);
+  }, [query, state, category, campaigns]);
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
   const current = Math.min(page, pages);
   const items = rows.slice((current - 1) * PER_PAGE, current * PER_PAGE);
