@@ -1,6 +1,7 @@
+import "@/lib/clock";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { DEFAULT_NOTIFY_PREFS, EMPTY_SUBSIDY_PROFILE, DEMO_APPLICATIONS, DEMO_BRAND_RATINGS, DEMO_COMMENTS, DEMO_INVITE_CODES, DEMO_JOURNALS, DEMO_JOURNAL_GOALS, DEMO_MEMBERS, DEMO_MODERATION_WORDS, DEMO_NOTIFICATIONS, DEMO_NOW, DEMO_POINTS, DEMO_POSTS, DEMO_REPORTS, DEMO_REVIEWS, DEMO_SAVED, DEMO_TRUST_EVENTS, REDEEM_MESSAGE, applyBlockedUntil, campaignGradeGate, canRateBrand, demoApplication, demoCampaignState, ensureInviteCode, hasTrustEvent, makeNotification, makeTrustEvent, moderateText, moderationMessage, moderationNote, redeemInviteCode, resolveRules, shouldAutoHide, subsidyDueAlerts, trustScore, TRUST_GRADE_LABEL, type CommunityTopic, type DemoApplication, type DemoJournal, type JournalInput, type DemoCampaign, type DemoComment, type DemoMember, type DemoNotification, type DemoPoint, type DemoPost, type DemoReport, type Inquiry, type InquiryCategory, type AppRules, type BrandRating, type InviteCode, type NotifyEvent, type NotifyPrefs, type Review, type SubsidyProfile, type RuleKey, type ReviewCheck, type ReviewStatus, type TrustEvent } from "@jubutech/shared";
+import { appNow, DEFAULT_NOTIFY_PREFS, EMPTY_SUBSIDY_PROFILE, DEMO_APPLICATIONS, DEMO_BRAND_RATINGS, DEMO_COMMENTS, DEMO_INVITE_CODES, DEMO_JOURNALS, DEMO_JOURNAL_GOALS, DEMO_MEMBERS, DEMO_MODERATION_WORDS, DEMO_NOTIFICATIONS, DEMO_POINTS, DEMO_POSTS, DEMO_REPORTS, DEMO_REVIEWS, DEMO_SAVED, DEMO_TRUST_EVENTS, REDEEM_MESSAGE, applyBlockedUntil, campaignGradeGate, canRateBrand, demoApplication, demoCampaignState, ensureInviteCode, hasTrustEvent, makeNotification, makeTrustEvent, moderateText, moderationMessage, moderationNote, redeemInviteCode, resolveRules, shouldAutoHide, subsidyDueAlerts, trustScore, TRUST_GRADE_LABEL, type CommunityTopic, type DemoApplication, type DemoJournal, type JournalInput, type DemoCampaign, type DemoComment, type DemoMember, type DemoNotification, type DemoPoint, type DemoPost, type DemoReport, type Inquiry, type InquiryCategory, type AppRules, type BrandRating, type InviteCode, type NotifyEvent, type NotifyPrefs, type Review, type SubsidyProfile, type RuleKey, type ReviewCheck, type ReviewStatus, type TrustEvent } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { presentLocalNotification } from "@/lib/push";
 import { planReviewReminders, planSubsidyReminders, syncReviewReminders, syncSubsidyReminders } from "@/lib/reminders";
@@ -9,7 +10,8 @@ import { planReviewReminders, planSubsidyReminders, syncReviewReminders, syncSub
  * 모바일 데모 상태 — PHP `DemoRepository`(세션 저장)의 역할. Supabase 연결(W8) 전까지의 데이터 어댑터 자리.
  * 회원은 서연맘(m1) 고정. 응모·저장 변경분만 AsyncStorage 에 두고, 나머지는 `DEMO_*` 픽스처를 그대로 읽는다.
  */
-const STORAGE_KEY = "jubutech.demo.v1";
+/** v2 (2026-12-22): 시계를 실제 시각으로 바꾸면서 올림 — v1 저장본은 10월 날짜라 오늘 기준 화면과 섞이지 않게 버린다 */
+const STORAGE_KEY = "jubutech.demo.v2";
 
 interface Persisted {
   applications: DemoApplication[];
@@ -153,9 +155,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
 
   const apply = useCallback<DemoStore["apply"]>(
     (c, input) => {
-      if (demoCampaignState(c, DEMO_NOW) !== "open") return { ok: false, message: "현재 응모할 수 없는 캠페인이에요." };
+      if (demoCampaignState(c, appNow()) !== "open") return { ok: false, message: "현재 응모할 수 없는 캠페인이에요." };
       // 1-2: 후기 기한 초과 뒤 `penalty.lateBlockDays` 동안 응모 제한
-      const blocked = applyBlockedUntil(state.trustEvents, rulesRef.current, member.id, DEMO_NOW);
+      const blocked = applyBlockedUntil(state.trustEvents, rulesRef.current, member.id, appNow());
       if (blocked) return { ok: false, message: `후기 기한을 넘긴 적이 있어 ${new Date(blocked).getMonth() + 1}월 ${new Date(blocked).getDate()}일까지 응모할 수 없어요.` };
       // 1-2: 고가 체험 등급 제한 — 노출을 켠 뒤에만
       const gate = campaignGradeGate(c, trustScore(state.trustEvents, member.id), rulesRef.current);
@@ -170,7 +172,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         answers: { nickname: input.nickname.trim(), contact: input.contact.trim(), channelUrl: input.channelUrl.trim(), reason: input.reason.trim(), extra: input.extra.map((v) => v.trim()) },
         consentRecords: { required: true, optional: input.optionalConsent, version: "review-draft-1" },
         selectionStatus: "applied",
-        appliedAt: DEMO_NOW,
+        appliedAt: appNow(),
         shipping: null,
       };
       setState((s) => ({ ...s, applications: [next, ...s.applications] }));
@@ -210,7 +212,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
 
   const notify = useCallback<DemoStore["notify"]>((event) => {
-    const n = makeNotification(rulesRef.current, state.notifyPrefs, member.id, event, DEMO_NOW);
+    const n = makeNotification(rulesRef.current, state.notifyPrefs, member.id, event, appNow());
     if (!n) return;
     presentLocalNotification(n).catch(() => {});
     setState((s) => ({ ...s, notifications: [n, ...s.notifications] }));
@@ -232,13 +234,13 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       // 1-2: 승인 = 생활력 `reviewApproved` (후기당 한 번)
       if (r && status === "approved" && !hasTrustEvent(s.trustEvents, "review_approved", "review", r.id)) {
         const a0 = s.applications.find((x) => x.id === r.applicationId);
-        trustEvents = [makeTrustEvent(rulesRef.current, "review_approved", a0?.memberId ?? member.id, DEMO_NOW, { refType: "review", refId: r.id, note: "후기 승인" }), ...trustEvents];
+        trustEvents = [makeTrustEvent(rulesRef.current, "review_approved", a0?.memberId ?? member.id, appNow(), { refType: "review", refId: r.id, note: "후기 승인" }), ...trustEvents];
       }
       // 1-3: 후기 승인 1건 = `reward.reviewAmount` 적립 (같은 후기에 두 번 쌓지 않는다) + 받은 제품 가치를 따로 기록
       if (r && status === "approved" && !s.points.some((p) => p.refType === "review" && p.refId === r.id)) {
         const a = s.applications.find((x) => x.id === r.applicationId);
         const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
-        const createdAt = DEMO_NOW; // 데모 시계(DEMO_NOW) 기준 — 지갑의 "오늘 번 돈" 과 맞춘다 (apply 의 appliedAt 과 같은 규칙)
+        const createdAt = appNow(); // 앱 시계 기준 — 지갑의 "오늘 번 돈" 과 맞춘다 (apply 의 appliedAt 과 같은 규칙)
         points = [{ id: `pt${Date.now().toString(36)}`, memberId: a?.memberId ?? member.id, amount: rulesRef.current.reward.reviewAmount, kind: "review", reason: `후기 리워드 · ${c?.brand ?? "체험단"}`, refType: "review", refId: r.id, createdAt }, ...points];
         if (c && c.benefitValue && c.benefitValue > 0 && !s.points.some((p) => p.refType === "campaign" && p.refId === c.id && p.memberId === (a?.memberId ?? member.id)))
           points = [{ id: `pv${Date.now().toString(36)}`, memberId: a?.memberId ?? member.id, amount: c.benefitValue, kind: "product_value", reason: `받은 제품 · ${c.benefit}`, refType: "campaign", refId: c.id, createdAt }, ...points];
@@ -248,21 +250,21 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   }, [member.id, notify, state.applications, state.reviews, campaigns]);
 
   const myInviteCode = useCallback<DemoStore["myInviteCode"]>(() => {
-    const r = ensureInviteCode(state.inviteCodes, member.id, DEMO_NOW);
-    if (r.created) setState((s) => ({ ...s, inviteCodes: ensureInviteCode(s.inviteCodes, member.id, DEMO_NOW).codes }));
+    const r = ensureInviteCode(state.inviteCodes, member.id, appNow());
+    if (r.created) setState((s) => ({ ...s, inviteCodes: ensureInviteCode(s.inviteCodes, member.id, appNow()).codes }));
     return r.code;
   }, [state.inviteCodes, member.id]);
 
   const redeemInvite = useCallback<DemoStore["redeemInvite"]>(
     (input) => {
-      const r = redeemInviteCode(state.inviteCodes, input, member.id, DEMO_NOW);
+      const r = redeemInviteCode(state.inviteCodes, input, member.id, appNow());
       if (!r.ok) return { ok: false, message: REDEEM_MESSAGE[r.reason] };
       setState((s) => {
         let trustEvents = s.trustEvents;
         if (rulesRef.current.invite.bonus === "trust")
           trustEvents = [
-            makeTrustEvent(rulesRef.current, "invite_bonus", member.id, DEMO_NOW, { refType: "invite", refId: r.code.code, note: "초대받아 가입" }),
-            makeTrustEvent(rulesRef.current, "invite_bonus", r.code.ownerId, DEMO_NOW, { refType: "invite", refId: r.code.code, note: `${member.nickname} 초대` }),
+            makeTrustEvent(rulesRef.current, "invite_bonus", member.id, appNow(), { refType: "invite", refId: r.code.code, note: "초대받아 가입" }),
+            makeTrustEvent(rulesRef.current, "invite_bonus", r.code.ownerId, appNow(), { refType: "invite", refId: r.code.code, note: `${member.nickname} 초대` }),
             ...trustEvents,
           ];
         return { ...s, inviteCodes: r.codes, trustEvents };
@@ -298,7 +300,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       const verdict = moderateText({ title, body, topic: input.topic }, DEMO_MODERATION_WORDS, rulesRef.current);
       const status = verdict.action === "publish" ? "published" : verdict.action === "review" ? "review" : "hidden";
       const moderation = moderationNote(verdict);
-      const next: DemoPost = old ? { ...old, topic: input.topic, title, body, status, moderationNote: moderation } : { id, memberId: member.id, topic: input.topic, title, body, status, moderationNote: moderation, createdAt: DEMO_NOW, likes: [], sourceJournalId: input.sourceJournalId ?? null };
+      const next: DemoPost = old ? { ...old, topic: input.topic, title, body, status, moderationNote: moderation } : { id, memberId: member.id, topic: input.topic, title, body, status, moderationNote: moderation, createdAt: appNow(), likes: [], sourceJournalId: input.sourceJournalId ?? null };
       setState((s) => ({ ...s, posts: old ? s.posts.map((p) => (p.id === id ? next : p)) : [next, ...s.posts] }));
       return { ok: true, id, message: moderationMessage(verdict) };
     },
@@ -317,7 +319,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const text = body.trim();
     if (!text) return { ok: false, message: "댓글 내용을 적어 주세요." };
     if (moderateText({ body: text }, DEMO_MODERATION_WORDS, rulesRef.current).action !== "publish") return { ok: false, message: "운영 정책에 맞지 않는 표현이 있어 남길 수 없어요." };
-    setState((s) => ({ ...s, comments: [...s.comments, { id: `cm${Date.now().toString(36)}`, postId, memberId: member.id, body: text, status: "published", createdAt: DEMO_NOW, likes: [] }] }));
+    setState((s) => ({ ...s, comments: [...s.comments, { id: `cm${Date.now().toString(36)}`, postId, memberId: member.id, body: text, status: "published", createdAt: appNow(), likes: [] }] }));
     return { ok: true, message: "댓글을 남겼어요." };
   }, [member.id]);
 
@@ -333,7 +335,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       const comments = s.comments.map((x) => (x.id === id ? { ...x, likes: on ? [...x.likes, member.id] : x.likes.filter((m) => m !== member.id) } : x));
       // 1-2: 답글 좋아요 = 생활력 조금 (좋아요를 누른 사람·댓글마다 한 번)
       const refId = `${id}:${member.id}`;
-      const trustEvents = on && !hasTrustEvent(s.trustEvents, "comment_liked", "comment", refId) ? [makeTrustEvent(rulesRef.current, "comment_liked", c.memberId, DEMO_NOW, { refType: "comment", refId, note: "도움된 답글" }), ...s.trustEvents] : s.trustEvents;
+      const trustEvents = on && !hasTrustEvent(s.trustEvents, "comment_liked", "comment", refId) ? [makeTrustEvent(rulesRef.current, "comment_liked", c.memberId, appNow(), { refType: "comment", refId, note: "도움된 답글" }), ...s.trustEvents] : s.trustEvents;
       return { ...s, comments, trustEvents };
     });
   }, [member.id]);
@@ -342,7 +344,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const text = reason.trim();
     if (!text) return { ok: false, message: "신고 사유를 적어 주세요." };
     if (state.reports.some((r) => r.target === "post" && r.targetId === postId && r.reporterId === member.id)) return { ok: false, message: "이미 신고한 글이에요. 운영팀이 확인하고 있어요." };
-    const report: DemoReport = { id: `rp${Date.now().toString(36)}`, target: "post", targetId: postId, reporterId: member.id, reason: text, status: "open", createdAt: DEMO_NOW };
+    const report: DemoReport = { id: `rp${Date.now().toString(36)}`, target: "post", targetId: postId, reporterId: member.id, reason: text, status: "open", createdAt: appNow() };
     const reports = [report, ...state.reports];
     // 2-4: 서로 다른 신고자 `report.autoHideCount` 명 → 우선 숨기고 검토 목록으로, 작성자 생활력 `post_hidden`
     const autoHide = shouldAutoHide(reports, "post", postId, rulesRef.current);
@@ -353,7 +355,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         ...s,
         reports: [{ ...report, triggeredAutoHide: true }, ...s.reports],
         posts: s.posts.map((p) => (p.id === postId ? { ...p, status: "hidden", moderationNote: `신고 ${rulesRef.current.report.autoHideCount}명 누적` } : p)),
-        trustEvents: hasTrustEvent(s.trustEvents, "post_hidden", "post", postId) ? s.trustEvents : [makeTrustEvent(rulesRef.current, "post_hidden", post.memberId, DEMO_NOW, { refType: "post", refId: postId, note: "신고 누적 숨김" }), ...s.trustEvents],
+        trustEvents: hasTrustEvent(s.trustEvents, "post_hidden", "post", postId) ? s.trustEvents : [makeTrustEvent(rulesRef.current, "post_hidden", post.memberId, appNow(), { refType: "post", refId: postId, note: "신고 누적 숨김" }), ...s.trustEvents],
       };
     });
     return { ok: true, message: autoHide ? "신고가 쌓여 글을 우선 가렸어요. 운영팀이 확인할게요." : "신고를 접수했어요. 운영팀이 확인할게요." };
@@ -362,7 +364,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const saveJournal = useCallback<DemoStore["saveJournal"]>(({ id, input, draft }) => {
     const num = (v: string) => Number(v || 0);
     const newId = id ?? `j${Date.now().toString(36)}`;
-    const next: DemoJournal = { ...input, id: newId, memberId: member.id, market: "KR", tradeDate: input.tradeDate || DEMO_NOW.slice(0, 10), stockName: input.stockName.trim(), symbol: input.symbol.trim(), unitPrice: num(input.unitPrice), quantity: num(input.quantity), fee: num(input.fee), tax: num(input.tax), targetPrice: num(input.targetPrice), stopLossPrice: num(input.stopLossPrice), checklistTemplateVersion: 1, draftStatus: draft ? "draft" : "complete" };
+    const next: DemoJournal = { ...input, id: newId, memberId: member.id, market: "KR", tradeDate: input.tradeDate || appNow().slice(0, 10), stockName: input.stockName.trim(), symbol: input.symbol.trim(), unitPrice: num(input.unitPrice), quantity: num(input.quantity), fee: num(input.fee), tax: num(input.tax), targetPrice: num(input.targetPrice), stopLossPrice: num(input.stopLossPrice), checklistTemplateVersion: 1, draftStatus: draft ? "draft" : "complete" };
     setState((s) => ({ ...s, journals: s.journals.some((j) => j.id === newId) ? s.journals.map((j) => (j.id === newId ? next : j)) : [next, ...s.journals] }));
     return { id: newId };
   }, [member.id]);
@@ -404,7 +406,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const addInquiry = useCallback<DemoStore["addInquiry"]>((category, body) => {
     const text = body.trim();
     if (!text) return { ok: false, message: "내용을 적어 주세요." };
-    setState((s) => ({ ...s, inquiries: [{ id: `q${Date.now().toString(36)}`, memberId: member.id, category, body: text, status: "open", createdAt: DEMO_NOW }, ...s.inquiries] }));
+    setState((s) => ({ ...s, inquiries: [{ id: `q${Date.now().toString(36)}`, memberId: member.id, category, body: text, status: "open", createdAt: appNow() }, ...s.inquiries] }));
     return { ok: true, message: "문의를 남겼어요." };
   }, [member.id]);
 
@@ -414,7 +416,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const c = a ? campaigns.find((x) => x.id === a.campaignId) : undefined;
     if (!a || !c || !canRateBrand(a, r, state.brandRatings)) return { ok: false, message: "평가할 수 있는 체험이 아니에요." };
     if (input.stars < 1 || input.stars > 5) return { ok: false, message: "별점을 골라 주세요." };
-    const row: BrandRating = { id: `br${Date.now().toString(36)}`, applicationId: a.id, campaignId: c.id, brand: c.brand, memberId: member.id, stars: input.stars, shippedOnTime: input.shippedOnTime, matchedGuide: input.matchedGuide, comment: input.comment.trim() || undefined, status: "visible", createdAt: DEMO_NOW };
+    const row: BrandRating = { id: `br${Date.now().toString(36)}`, applicationId: a.id, campaignId: c.id, brand: c.brand, memberId: member.id, stars: input.stars, shippedOnTime: input.shippedOnTime, matchedGuide: input.matchedGuide, comment: input.comment.trim() || undefined, status: "visible", createdAt: appNow() };
     setState((s) => ({ ...s, brandRatings: [row, ...s.brandRatings] }));
     return { ok: true, message: "평가를 남겼어요. 고마워요!" };
   }, [state.applications, state.reviews, state.brandRatings, member.id, campaigns]);
@@ -429,7 +431,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<DemoStore>(
-    () => ({ ...state, hydrated, rules, setRuleOverride, member, now: DEMO_NOW, apply, cancelApplication, saveShipping, submitReview, decideReview, myInviteCode, redeemInvite, usedInviteCode, toggleSaved, savePost, deletePost, togglePostLike, addComment, deleteComment, toggleCommentLike, reportPost, saveJournal, deleteJournal, setJournalGoal, readNotification, readAllNotifications, setNotifyPref, notify, saveSubsidyProfile, addInquiry, rateBrand, reset }),
+    () => ({ ...state, hydrated, rules, setRuleOverride, member, now: appNow(), apply, cancelApplication, saveShipping, submitReview, decideReview, myInviteCode, redeemInvite, usedInviteCode, toggleSaved, savePost, deletePost, togglePostLike, addComment, deleteComment, toggleCommentLike, reportPost, saveJournal, deleteJournal, setJournalGoal, readNotification, readAllNotifications, setNotifyPref, notify, saveSubsidyProfile, addInquiry, rateBrand, reset }),
     [state, hydrated, rules, setRuleOverride, member, apply, cancelApplication, saveShipping, submitReview, decideReview, myInviteCode, redeemInvite, usedInviteCode, toggleSaved, savePost, deletePost, togglePostLike, addComment, deleteComment, toggleCommentLike, reportPost, saveJournal, deleteJournal, setJournalGoal, readNotification, readAllNotifications, setNotifyPref, notify, saveSubsidyProfile, addInquiry, rateBrand, reset],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

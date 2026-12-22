@@ -22,7 +22,9 @@
     "check:shared": "tsx scripts/check-shared.mts",
     "db:seed": "tsx scripts/gen-seed.ts",
     "db:check": "tsx scripts/db-roundtrip.mts",
-    "db:verify-remote": "tsx scripts/verify-remote.mts apps/mobile/.env.local"
+    "db:verify-remote": "tsx scripts/verify-remote.mts apps/mobile/.env.local",
+    "db:redate": "tsx scripts/redate-demo.mts",
+    "check:clock": "tsx scripts/check-clock.mts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",

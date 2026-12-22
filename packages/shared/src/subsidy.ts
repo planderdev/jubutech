@@ -2,7 +2,8 @@
  * 2-5 지원금 맞춤 알림 — 세 가지 질문(사는 지역·자녀 연령대·관심 분야)과 마감 임박 판단. 소득 같은 깊은 정보는 받지 않는다.
  * 답은 기기 안에만 둔다(약관의 "자녀 정보는 수집하지 않아요"와 맞춘다). 서버로 옮기려면 개인정보처리방침을 먼저 고쳐야 한다.
  */
-import { DEMO_NOW, type DemoArticle } from "./fixtures";
+import { appNow } from "./clock";
+import { type DemoArticle } from "./fixtures";
 import { parseDate } from "./journal";
 import type { AppRules } from "./rules";
 
@@ -27,12 +28,12 @@ export interface SubsidyProfile {
 }
 export const EMPTY_SUBSIDY_PROFILE: SubsidyProfile = { region: "", childAge: "", interests: [], answered: false };
 
-export function daysUntil(iso: string, now = DEMO_NOW): number {
+export function daysUntil(iso: string, now = appNow()): number {
   return Math.round((parseDate(iso).getTime() - parseDate(now).getTime()) / 86400000);
 }
 
 /** 마감이 지나지 않은 신청형 글이면 "D-3" / "오늘 마감", 아니면 null */
-export function deadlineLabel(a: Pick<DemoArticle, "applyEndAt">, now = DEMO_NOW): string | null {
+export function deadlineLabel(a: Pick<DemoArticle, "applyEndAt">, now = appNow()): string | null {
   if (!a.applyEndAt) return null;
   const d = daysUntil(a.applyEndAt, now);
   if (d < 0) return null;
@@ -45,7 +46,7 @@ function regionMatches(articleRegion: string | undefined, region: string): boole
 }
 
 /** 내 조건에 맞는 글 — 지역·연령이 다르면 빼고, 마감 있는 글(가까운 순) → 관심 분야 순 */
-export function matchArticles(articles: DemoArticle[], profile: SubsidyProfile, now = DEMO_NOW): DemoArticle[] {
+export function matchArticles(articles: DemoArticle[], profile: SubsidyProfile, now = appNow()): DemoArticle[] {
   const rows = articles.filter((a) => {
     if (!regionMatches(a.region, profile.region)) return false;
     if (a.childAges?.length && profile.childAge && !(a.childAges as string[]).includes(profile.childAge)) return false;
@@ -58,7 +59,7 @@ export function matchArticles(articles: DemoArticle[], profile: SubsidyProfile, 
 }
 
 /** 마감 임박 — `notify.subsidyDaysBefore` 일 안에 마감하는 맞는 글 */
-export function subsidyDueAlerts(articles: DemoArticle[], profile: SubsidyProfile, rules: AppRules, now = DEMO_NOW): { article: DemoArticle; daysLeft: number }[] {
+export function subsidyDueAlerts(articles: DemoArticle[], profile: SubsidyProfile, rules: AppRules, now = appNow()): { article: DemoArticle; daysLeft: number }[] {
   if (!profile.answered || !rules.notify.subsidy) return [];
   return matchArticles(articles, profile, now)
     .filter((a) => a.applyEndAt && daysUntil(a.applyEndAt, now) <= rules.notify.subsidyDaysBefore)

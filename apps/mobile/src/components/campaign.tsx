@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import { Image, type ImageSource } from "expo-image";
-import { DEMO_NOW, demoCampaignDeadline, demoCampaignState, type DemoCampaign, type DemoCampaignCategory } from "@jubutech/shared";
+import { appNow, demoCampaignDeadline, demoCampaignState, type DemoCampaign, type DemoCampaignCategory } from "@jubutech/shared";
 import { Icon } from "@/components/icon";
 import { Badge, Button } from "@/components/ui";
 import { CTRL, P, RAD, SHELL, SP, T, TOUCH, typo } from "@/theme";
@@ -50,7 +50,7 @@ export function CampaignVisual({ campaign, style, photo = 0 }: { campaign: DemoC
 }
 
 /** PHP `campaignCard()` — `.card--product`: 썸네일 + 마감 배지 + 제목(3줄) + 혜택 + 채널·인원 */
-export function CampaignCard({ campaign, onPress, width, now = DEMO_NOW }: { campaign: DemoCampaign; onPress?: () => void; width: number; now?: string }) {
+export function CampaignCard({ campaign, onPress, width, now = appNow() }: { campaign: DemoCampaign; onPress?: () => void; width: number; now?: string }) {
   const state = demoCampaignState(campaign, now);
   return (
     <Pressable onPress={onPress} accessibilityRole="link" style={({ pressed }) => [s.card, { width }, pressed && { opacity: 0.7 }]}>

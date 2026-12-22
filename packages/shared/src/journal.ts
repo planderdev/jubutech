@@ -2,7 +2,7 @@
  * 주식 매매일지 — PHP `journal.php` 와 `app/data/fixtures.php` 의 journals·checklist·goals 모양.
  * 일지는 작성자만 본다. 체크 결과는 나의 기준 점검이지 투자 추천이 아니다. 거래금액은 실현 손익이 아니다.
  */
-import { DEMO_NOW } from "./fixtures";
+import { appNow } from "./clock";
 
 export type JournalSide = "buy" | "sell";
 export type JournalAnswer = "unreviewed" | "yes" | "no";
@@ -138,7 +138,7 @@ export function daysInMonth(month: string): number {
   const [y, m] = month.split("-").map(Number);
   return new Date(y, m, 0).getDate();
 }
-export function journalToday(now = DEMO_NOW): string { return now.slice(0, 10); }
+export function journalToday(now = appNow()): string { return now.slice(0, 10); }
 export function validIsoDate(v: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   return isoDate(parseDate(v)) === v;

@@ -2,6 +2,7 @@ export * from "./types";
 export * from "./mock";
 export * from "./utils";
 export * as tokens from "./tokens";
+export * from "./clock";
 export * from "./fixtures";
 export * from "./rules";
 export * from "./review-check";

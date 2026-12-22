@@ -1,12 +1,13 @@
+import "@/lib/clock";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DEMO_ARTICLES, DEMO_CAMPAIGNS, DEMO_CATEGORIES, DEMO_NOTICES, DEMO_NOW, demoHomeCategories, demoRegionalArticles, demoVisibleArticles, rowToArticle, rowToCampaign, toKst, type ArticleRow, type DemoArticle, type DemoCampaign, type DemoCategory, type DemoNotice } from "@jubutech/shared";
+import { DEMO_ARTICLES, DEMO_CAMPAIGNS, DEMO_CATEGORIES, DEMO_NOTICES, appNow, demoHomeCategories, demoRegionalArticles, demoVisibleArticles, rowToArticle, rowToCampaign, toKst, type ArticleRow, type DemoArticle, type DemoCampaign, type DemoCategory, type DemoNotice } from "@jubutech/shared";
 import { supabase, supabaseEnabled } from "@/lib/supabase";
 
 /**
  * 로그인 없이 읽는 공개 콘텐츠: 재테크 정보(글·카테고리) · 체험단 · 공지 · 운영 규칙(app_settings).
  * Supabase 키가 있으면 DB 를 읽고, 없거나 읽기에 실패하면 데모 픽스처(PHP `fixtures.php` 와 같은 값)를 그대로 쓴다.
  * 묶음마다 따로 판단한다(W8 2차): 글은 DB 에 있어도 체험단 행이 아직 없으면 체험단만 데모를 쓴다 — `sources` 참고.
- * 공개 여부 판단 기준 시각: DB 에서 읽은 글은 지금 시각(운영자가 오늘 게시한 글이 바로 보이게), 데모는 DEMO_NOW.
+ * 공개 여부 판단 기준 시각은 언제나 지금 시각(`appNow()`). 데모 픽스처는 `lib/clock.ts` 가 오늘 기준으로 날짜를 옮겨 둔다.
  */
 export type ContentSource = "demo" | "supabase";
 
@@ -36,7 +37,7 @@ interface ContentState {
 const ContentContext = createContext<ContentState | null>(null);
 
 function build(source: ContentSource, articles: DemoArticle[], categories: DemoCategory[], extra: Pick<ContentState, "campaigns" | "notices" | "ruleRows"> & { sources: Omit<ContentSources, "articles"> }): ContentState {
-  const now = source === "supabase" ? new Date().toISOString() : DEMO_NOW;
+  const now = appNow();
   const enabled = categories.filter((c) => c.enabled).sort((a, b) => a.order - b.order);
   return {
     source,

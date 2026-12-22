@@ -1,3 +1,4 @@
+import "@/lib/clock"; // 반드시 첫 줄: 시계 모드·데모 날짜 옮기기
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider } from "@/lib/auth";

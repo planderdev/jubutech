@@ -9,6 +9,7 @@
 - 결정 기록:
   - 2026-10-22 팀장(안이슬) PHP 데모를 UI/UX 사양으로, 앱은 Expo·관리자는 Next.js (`docs/DECISION-codebase-direction.md`)
   - 2026-11-12 Supabase `jubutech` 프로젝트 생성(월 $10, 대표 승인) (`docs/SUPABASE-connect.md`)
+  - 2026-12-22 모바일 앱 날짜 기준을 실제 시각으로 변경(대표 요청). 개발 DB 데모 행 날짜 +62일(`npm run db:redate`)
   - 2026-12-22 카드 작성, 대표가 운영 방식 A 확정. 같은 날 GitHub 푸시와 개발 DB 데모 시드(체험단 8건·공지 2건) 승인
 
 | 서비스 | 소유 | 계정·팀 | 플랜더 권한 | 상태 |

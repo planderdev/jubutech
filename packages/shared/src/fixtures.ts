@@ -7,7 +7,7 @@
 import type { InviteCode, MissionCard, Review, TrustEvent, WaitlistEntry, WalletEntryKind } from "./types";
 import { checkReview } from "./review-check";
 
-export const DEMO_NOW = "2026-10-21T12:00:00+09:00";
+import { appNow } from "./clock";
 
 export type ServiceMode = "finance" | "journal" | "campaigns";
 
@@ -189,18 +189,18 @@ export function demoHomeCategories(categories = DEMO_CATEGORIES, defaultId = DEM
 }
 
 /** PHP `visibleArticle()`: 게시 상태이고 게시 시각이 기준 시각 이전 */
-export function demoVisibleArticles(articles = DEMO_ARTICLES, now = DEMO_NOW): DemoArticle[] {
+export function demoVisibleArticles(articles = DEMO_ARTICLES, now = appNow()): DemoArticle[] {
   const t = Date.parse(now);
   return articles.filter((a) => a.status === "published" && Date.parse(a.publishedAt) <= t);
 }
 
 /** PHP `visibleBanners()`: 서비스별 사용 중·노출 기간 내 배너를 order 순으로 */
 /** 내 지역 지원금 정보 (게시 중, 지역명 일치) */
-export function demoRegionalArticles(region: string, articles = DEMO_ARTICLES, now = DEMO_NOW): DemoArticle[] {
+export function demoRegionalArticles(region: string, articles = DEMO_ARTICLES, now = appNow()): DemoArticle[] {
   return demoVisibleArticles(articles, now).filter((a) => a.region && (a.region === region || region.includes(a.region) || a.region.includes(region)));
 }
 
-export function demoVisibleBanners(mode: ServiceMode, banners = DEMO_BANNERS, now = DEMO_NOW): DemoBanner[] {
+export function demoVisibleBanners(mode: ServiceMode, banners = DEMO_BANNERS, now = appNow()): DemoBanner[] {
   const t = Date.parse(now);
   return banners
     .filter((b) => b.enabled && b.mode === mode && Date.parse(b.startAt) <= t && Date.parse(b.endAt) >= t)
@@ -395,13 +395,13 @@ export const DEMO_WAITLIST: WaitlistEntry[] = [
 ];
 
 /** PHP `visibleCampaign()`: 공개 상태이고 노출 기간 안 */
-export function demoVisibleCampaigns(campaigns = DEMO_CAMPAIGNS, now = DEMO_NOW): DemoCampaign[] {
+export function demoVisibleCampaigns(campaigns = DEMO_CAMPAIGNS, now = appNow()): DemoCampaign[] {
   const t = Date.parse(now);
   return campaigns.filter((c) => c.publicationStatus === "published" && Date.parse(c.exposureStartAt) <= t && Date.parse(c.exposureEndAt) >= t);
 }
 
 /** PHP `campaignState()`: 모집 전 / 모집 중 / 모집 종료 */
-export function demoCampaignState(c: DemoCampaign, now = DEMO_NOW): DemoCampaignState {
+export function demoCampaignState(c: DemoCampaign, now = appNow()): DemoCampaignState {
   const t = Date.parse(now);
   if (t < Date.parse(c.recruitmentStartAt)) return "upcoming";
   if (t > Date.parse(c.recruitmentEndAt)) return "closed";
@@ -409,7 +409,7 @@ export function demoCampaignState(c: DemoCampaign, now = DEMO_NOW): DemoCampaign
 }
 
 /** 모집 중이고 마감까지 `days` 일 이내 (PHP 탐색의 '마감 임박' = 7일) */
-export function demoCampaignClosingSoon(c: DemoCampaign, now = DEMO_NOW, days = 7): boolean {
+export function demoCampaignClosingSoon(c: DemoCampaign, now = appNow(), days = 7): boolean {
   return demoCampaignState(c, now) === "open" && Date.parse(c.recruitmentEndAt) - Date.parse(now) <= days * 86400_000;
 }
 
@@ -424,7 +424,7 @@ export function demoReview(applicationId: string, reviews = DEMO_REVIEWS): Revie
 }
 
 /** 1-3 지갑 요약 — 오늘·이번 달 번 돈(원), 받은 제품 가치는 별도 합산 */
-export function demoWalletSummary(memberId: string, points = DEMO_POINTS, now = DEMO_NOW) {
+export function demoWalletSummary(memberId: string, points = DEMO_POINTS, now = appNow()) {
   const mine = points.filter((p) => p.memberId === memberId);
   const day = now.slice(0, 10);
   const month = now.slice(0, 7);
@@ -457,7 +457,7 @@ export function demoDateLabel(iso: string, format: "Y.m.d" | "m.d" | "n.j" | "n�
 }
 
 /** PHP `campaignDeadline()`: "모집 종료" / "n.j 모집 시작" / "오늘 마감" / "D-n" */
-export function demoCampaignDeadline(c: DemoCampaign, now = DEMO_NOW): string {
+export function demoCampaignDeadline(c: DemoCampaign, now = appNow()): string {
   const state = demoCampaignState(c, now);
   if (state === "closed") return "모집 종료";
   if (state === "upcoming") return `${demoDateLabel(c.recruitmentStartAt, "n.j")} 모집 시작`;
@@ -501,7 +501,7 @@ export function demoApplicationNext(a: DemoApplication, c: DemoCampaign, review?
 }
 
 /** PHP `campaignRecommendationRows()`: 같은 분류 우선 → 모집 중 → 모집 예정 → id 순, 종료 제외 */
-export function demoRecommendedCampaigns(c: DemoCampaign, campaigns = DEMO_CAMPAIGNS, now = DEMO_NOW): DemoCampaign[] {
+export function demoRecommendedCampaigns(c: DemoCampaign, campaigns = DEMO_CAMPAIGNS, now = appNow()): DemoCampaign[] {
   const priority: Record<DemoCampaignState, number> = { open: 0, upcoming: 1, closed: 2 };
   return demoVisibleCampaigns(campaigns, now)
     .filter((r) => r.id !== c.id && demoCampaignState(r, now) !== "closed")
