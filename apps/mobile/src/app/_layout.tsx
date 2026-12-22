@@ -1,4 +1,6 @@
 import "@/lib/clock"; // 반드시 첫 줄: 시계 모드·데모 날짜 옮기기
+import { useEffect, useState, type ReactNode } from "react";
+import { Platform, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider } from "@/lib/auth";
@@ -11,13 +13,25 @@ import { T } from "@/theme";
  * 상세 화면(`/campaign/[id]`, `/campaign/[id]/apply`, `/application/[id]`, `/wallet`, `/legal/[doc]`)은 이 스택 위에 쌓인다(탭바 없음, PHP 상세 페이지와 같음).
  * Pretendard 는 app.json 의 expo-font 플러그인으로 네이티브 번들.
  */
+/**
+ * 웹 정적 내보내기(미리보기 배포)는 화면을 빌드 시점에 HTML 로 구워 둔다. 시계가 실제 시각이 되면서 "D-3" 같은 문구가
+ * 빌드한 날과 보는 날에 달라져 하이드레이션이 어긋나므로, 웹에서는 첫 마운트 뒤에 화면 내용을 그린다
+ * (구운 HTML 에는 빈 바탕만 남는다). 한 번 마운트된 뒤 새로 쌓이는 화면은 바로 그린다. 네이티브는 처음부터 그린다.
+ */
+let mountedOnce = Platform.OS !== "web";
+function ClientOnly({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(mountedOnce);
+  useEffect(() => { mountedOnce = true; setReady(true); }, []);
+  return ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: T.background.normalAlternative }} />;
+}
+
 export default function RootLayout() {
   return (
     <AuthProvider>
     <ContentProvider>
     <DemoProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: T.background.normalAlternative } }}>
+      <Stack screenLayout={({ children }) => <ClientOnly>{children}</ClientOnly>} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: T.background.normalAlternative } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="login" options={{ presentation: "modal" }} />
