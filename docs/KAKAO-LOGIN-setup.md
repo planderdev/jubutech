@@ -3,7 +3,14 @@
 앱 코드는 준비돼 있다(`apps/mobile/src/lib/auth.tsx`, `app/login.tsx`, `app/auth/callback.tsx`). 아래 계정 설정만 하면 동작한다.
 방식: **Supabase Auth 의 카카오 OAuth** — 네이티브 카카오 SDK 없이 시스템 브라우저로 로그인하므로 Expo Go 에서도 되고, 앱스토어 심사용 빌드에서도 같은 코드를 쓴다.
 
-**지금 상태 (2026-12-22):** Supabase 에 카카오 제공자가 꺼져 있다(`/auth/v1/settings` 의 `external.kakao=false`). 로그인을 켠 채(`EXPO_PUBLIC_AUTH_ENABLED=1`) 웹으로 실행해 "카카오로 시작" → Supabase 인증 주소(`provider=kakao`, PKCE, `redirect_to=…/auth/callback`)까지 가는 것을 확인했다. 그 뒤는 아래 1 과 2-1 을 해야 진행된다. **2-2(Site URL·Redirect URLs)는 같은 날 등록을 마쳤다** — 대시보드에서 저장 후 새로고침해 Site URL 과 Redirect URL 5개를 확인.
+**지금 상태 (2026-12-23):** 카카오 콘솔 설정(아래 1번)은 끝났다. 남은 것은 **2-1 하나** — Supabase 의 Kakao 제공자에 REST API 키·클라이언트 시크릿을 넣고 "Allow users without an email" 을 켜는 일(키 입력은 대표가 직접). 그 뒤 3·4 를 한다.
+- 카카오 앱: "주부테크" (앱 ID `1706801`, 회사명 "주부테크", 카테고리 라이프스타일, 비즈 앱 아님). 대표가 로그인한 플랜더 카카오 계정이 Owner.
+- 카카오 로그인 사용 설정 ON. 동의항목: 닉네임 필수, 프로필 사진 선택, 이메일은 "권한 없음"(비즈 앱 아님) 그대로.
+- 기본 REST API 키에 리다이렉트 URI `https://khepqjkblymwzuufzull.supabase.co/auth/v1/callback` 등록. 클라이언트 시크릿은 키 발급 때부터 활성화 ON 이었다.
+- 아직 확인 못 한 것: 실제 로그인. Supabase 가 `account_email` 범위를 함께 요청해 카카오가 KOE205 로 거절하는지는 2-1 뒤에 로그인해 봐야 안다. 거절되면 개인 개발자 비즈 앱 전환(본인인증 + 앱 아이콘 등록)으로 이메일 권한을 받는 길이 있다.
+- 콘솔이 권하는 것(미설정): 연결 해제 웹훅 — 사용자가 카카오 쪽에서 연결을 끊었을 때 알림을 받아 개인정보를 지우는 용도. 운영 전 할 일.
+
+**이전 상태 (2026-12-22):** Supabase 에 카카오 제공자가 꺼져 있다(`/auth/v1/settings` 의 `external.kakao=false`). 로그인을 켠 채(`EXPO_PUBLIC_AUTH_ENABLED=1`) 웹으로 실행해 "카카오로 시작" → Supabase 인증 주소(`provider=kakao`, PKCE, `redirect_to=…/auth/callback`)까지 가는 것을 확인했다. 그 뒤는 아래 1 과 2-1 을 해야 진행된다. **2-2(Site URL·Redirect URLs)는 같은 날 등록을 마쳤다** — 대시보드에서 저장 후 새로고침해 Site URL 과 Redirect URL 5개를 확인.
 같은 날 고친 것: 로그인을 켜면 웹 빌드가 서버 렌더에서 `window is not defined` 로 죽던 문제(`lib/supabase.ts` 의 세션 저장소).
 
 **정한 것 (2026-12-22 대표 결정, 프로젝트 카드에 기록):**
@@ -16,20 +23,20 @@
 
 메뉴 이름은 2026-12 기준 Supabase 공식 안내(https://supabase.com/docs/guides/auth/social-sign-in/auth-kakao)를 따랐다.
 
-1. 플랜더 카카오 계정으로 로그인 → **앱** → **앱 생성** (앱 이름 "주부테크", 회사명, 카테고리).
-2. **앱 설정 → 앱 → 플랫폼 키** → `REST API 키` 를 누른다. 이 화면에서 세 가지를 한다.
+1. (완료) 플랜더 카카오 계정으로 로그인 → **앱** → **앱 생성** (앱 이름 "주부테크", 회사명, 카테고리).
+2. (리다이렉트 URI 등록·시크릿 활성화 완료) **앱 설정 → 앱 → 플랫폼 키** → `REST API 키` 의 더보기 → **수정**. 이 화면에서 세 가지를 한다.
    - `REST API 키` 값 = Supabase 의 **Client ID**
    - **카카오 로그인 리다이렉트 URI** 에 `https://khepqjkblymwzuufzull.supabase.co/auth/v1/callback` 등록
    - **카카오 로그인 클라이언트 시크릿** 코드 확인 후 **활성화** = Supabase 의 **Client Secret**
-3. **제품 설정 → 카카오 로그인 → 일반** → 사용 설정 **ON**.
-4. **제품 설정 → 카카오 로그인 → 동의항목**:
+3. (완료) **제품 설정 → 카카오 로그인 → 일반** → 사용 설정 **ON**.
+4. (완료) **제품 설정 → 카카오 로그인 → 동의항목**:
    - 닉네임(`profile_nickname`) 필수, 프로필 사진(`profile_image`) 선택
    - 카카오계정 이메일(`account_email`) 은 받지 않기로 했으므로 설정하지 않는다(비즈 앱에서만 설정할 수 있는 항목이다).
 5. 테스트 계정: 앱이 개발 단계일 때 팀원으로 등록한 카카오 계정만 로그인되는지는 **콘솔에서 확인 필요**(예전 안내 기준). 로그인이 "권한 없음"으로 막히면 앱 설정 → 팀 관리에서 테스터 계정을 초대한다.
 
 ## 2. Supabase 대시보드 (프로젝트 `jubutech`)
 
-1. **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
+1. **(남음 — 대표가 직접)** **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
    - **Allow users without an email** 도 ON — 이메일을 받지 않으므로 필수다. (켜지 않으면 가입이 거절된다)
 2. **Authentication → URL Configuration** (2026-12-22 완료 — 이전 값은 Site URL `http://localhost:3000`, Redirect URLs 없음):
    - Site URL: `https://jubutech-app.vercel.app`
