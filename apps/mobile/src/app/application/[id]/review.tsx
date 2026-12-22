@@ -70,8 +70,8 @@ export default function ReviewForm() {
       </AppScreen>
     );
 
-  const finish = (check: ReviewCheck) => {
-    const res = store.submitReview(a.id, { url: submission.url, content, photoCount, check });
+  const finish = async (check: ReviewCheck) => {
+    const res = await store.submitReview(a.id, { url: submission.url, content, photoCount, check });
     setResult(null);
     if (!res.ok) {
       setError(res.message);

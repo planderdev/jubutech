@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { WALLET_KINDS, WALLET_KIND_LABEL, dailyGoalProgress, rewardDisclaimer, walletKindOf, walletWithdrawState, type WalletEntryKind, walletExpiryNotice } from "@jubutech/shared";
 import { ChipRow, EmptyState, PageTitle } from "@/components/campaign";
@@ -8,6 +8,8 @@ import { LegalLinkButton } from "@/components/legal";
 import { InfoBox } from "@/components/form";
 import { Button, GroupCard, GroupSection, ListHeader } from "@/components/ui";
 import { NextActionRow, Stat, WalletEntryRow, useWallet, won } from "@/components/wallet";
+import { noticeDialog } from "@/lib/dialog";
+import { authEnabled } from "@/lib/supabase";
 import { RAD, SP, T, typo } from "@/theme";
 
 type Filter = "" | WalletEntryKind;
@@ -30,7 +32,7 @@ export default function Wallet() {
   return (
     <AppScreen title="나의 지갑" onBack={back} tabBar={false}>
       <ContentSection>
-        <PageTitle title="오늘 번 돈" sub="후기·추천·이벤트로 번 돈이 여기에 쌓여요. 실제 지급이 없는 데모 금액이에요." />
+        <PageTitle title="오늘 번 돈" sub={authEnabled ? "후기·추천·이벤트로 번 포인트가 여기에 쌓여요." : "후기·추천·이벤트로 번 돈이 여기에 쌓여요. 실제 지급이 없는 데모 금액이에요."} />
         <View style={s.hero}>
           <Text style={typo("display2", "bold")}>{won(summary.today)}</Text>
           <Text style={typo("label2", "regular", T.label.alternative)}>하루 목표 {won(rules.reward.dailyGoal)} · {Math.round(progress * 100)}%</Text>
@@ -56,7 +58,7 @@ export default function Wallet() {
       </GroupSection>
 
       <ContentSection style={{ gap: SP[8] }}>
-        <Button label={withdraw.label} variant={withdraw.enabled ? "primary" : "neutral"} full disabled={!withdraw.enabled} onPress={() => Alert.alert("출금 신청", "데모에서는 출금을 진행하지 않아요. 계좌 입력과 정산은 데이터 연결 뒤에 들어와요.")} />
+        <Button label={withdraw.label} variant={withdraw.enabled ? "primary" : "neutral"} full disabled={!withdraw.enabled} onPress={() => noticeDialog("출금 신청", authEnabled ? "출금은 아직 준비 중이에요. 열리면 공지로 알려 드릴게요." : "데모에서는 출금을 진행하지 않아요. 계좌 입력과 정산은 데이터 연결 뒤에 들어와요.")} />
         <Text style={[typo("caption1", "regular", T.label.alternative), { textAlign: "center" }]}>{withdraw.help}</Text>
       </ContentSection>
 

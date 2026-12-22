@@ -52,7 +52,7 @@ export default function Login() {
         </View>
         <View style={{ marginTop: SP[16] }}><LegalLinks prefix="가입하면 " suffix="에 동의하게 돼요. 자녀 정보는 수집하지 않아요." /></View>
       </View>
-      {auth.status === "demo" || auth.status === "guest" ? (
+      {auth.status === "demo" ? (
         <View style={s.demo}>
           <Text style={typo("label1", "semibold", T.label.neutral)}>데모 계정으로 둘러보기 <Text style={typo("label2", "regular", T.label.alternative)}>(소셜 로그인 키 등록 전)</Text></Text>
           <Button label="서연맘 · Lv.3 으로 둘러보기" variant="neutral" size="lg" full onPress={done} />

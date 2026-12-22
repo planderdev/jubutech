@@ -19,8 +19,8 @@ export default function Contact() {
   const [isError, setIsError] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/my" as Href));
   const mine = inquiries.filter((q) => q.memberId === member.id);
-  const submit = () => {
-    const r = addInquiry(category, body);
+  const submit = async () => {
+    const r = await addInquiry(category, body);
     setStatus(r.message);
     setIsError(!r.ok);
     if (r.ok) setBody("");

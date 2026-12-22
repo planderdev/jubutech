@@ -8,6 +8,7 @@ import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, CardFooterLink, GroupCard, GroupSection, ListHeader, MenuRow } from "@/components/ui";
 import { useContent } from "@/lib/content";
 import { useDemo } from "@/lib/demo-store";
+import { authEnabled } from "@/lib/supabase";
 import { SP, T, typo } from "@/theme";
 
 /**
@@ -82,7 +83,7 @@ export default function FinanceHome() {
 
       {content.source === "demo" ? (
         <ContentSection>
-          <Text style={[typo("caption2", "regular", T.label.alternative), s.caption]}>화면 검토용 데모 · 2026.10.21 기준</Text>
+          {authEnabled ? null : <Text style={[typo("caption2", "regular", T.label.alternative), s.caption]}>화면 검토용 데모 · 2026.10.21 기준</Text>}
         </ContentSection>
       ) : null}
     </AppScreen>

@@ -7,12 +7,20 @@
 | 항목 | 상태 |
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
-| 스키마 | `0001`~`0009` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한 / `0008_profile_trust.sql`: 생활력 점수 분리 / `0009_profile_channels_scope.sql`: SNS 채널 공개 범위 축소) |
+| 스키마 | `0001`~`0009` 적용, `0010_member_flows.sql` 은 작성만(미적용) (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한 / `0008_profile_trust.sql`: 생활력 점수 분리 / `0009_profile_channels_scope.sql`: SNS 채널 공개 범위 축소) |
 | 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
 | 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
 | 앱 웹 배포 | Vercel `jubutech-app` (https://jubutech-app.vercel.app) — `scripts/deploy-app-web.sh` |
 | 남은 보안 경고 | `is_admin()`·`delete_my_account()`·`brand_rating_stats()`·`public_profiles()` 실행 권한(의도), 유출 비밀번호 검사 꺼짐(이메일 로그인 안 씀) |
+
+### 회원 데이터 연결 (2026-12-23, 코드 완료 · 원격 미적용)
+
+- **DB 규칙 `0010_member_flows.sql` — 작성·로컬 점검만 끝났고 원격 DB에는 아직 적용하지 않았다.** 응모·후기·포인트·커뮤니티·초대·문의의 쓰기 규칙을 서버에서 강제한다(회원이 스스로 선정·승인·포인트 적립을 못 하게). 후기 검수는 `decide_review()` 함수 하나로만 한다. 점검: `npm run check:flows` (임베디드 Postgres, 97항목), `check:rls`, `db:check`.
+- **앱** — 로그인이 켜진 빌드(`EXPO_PUBLIC_AUTH_ENABLED=1`)는 `apps/mobile/src/lib/live-store.tsx` 가 회원 데이터를 Supabase 에서 읽고 쓴다(`member-data.ts`). 화면은 그대로 `useDemo()` 를 쓴다. 로그인 전(손님)은 공개 글만 보고 내 기록은 비어 있으며, 쓰는 동작은 로그인 화면으로 보낸다. 로그인을 켜지 않은 빌드는 예전처럼 기기 안 데모(`demo-store.tsx`).
+- **확인한 것** — 타입 점검, 손님 화면(마이·커뮤니티·체험단·로그인)에서 데모 회원 데이터가 나오지 않는 것, 커뮤니티 읽기가 실제 DB로 가는 것.
+- **아직 확인하지 못한 것** — 로그인한 회원의 읽기·쓰기 전체(응모·후기·글쓰기 등). `0010` 원격 적용과 실제 카카오 로그인 한 번이 필요하다. `0010` 적용 전에는 가입 포인트 원장·응모 차단 조회가 없어 일부가 빈 값으로 나온다.
+- **남은 것** — 관리자 웹(`/admin7`)은 아직 브라우저 안 데모 데이터다(선정·후기 검수를 실제 DB에 하려면 연결 필요). 후기 기한 초과 처리(예약 작업), 서버 푸시, 출금은 없음.
 
 ### 날짜 기준 (2026-12-22)
 

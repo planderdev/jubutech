@@ -7,6 +7,7 @@ import { BottomCta, Checkbox, Field, InfoBox } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, TextButton } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
+import { authEnabled } from "@/lib/supabase";
 import { useContent } from "@/lib/content";
 import { SP, T, typo } from "@/theme";
 
@@ -71,14 +72,14 @@ export default function CampaignApply() {
     if (Object.keys(e).length) return;
     setStep((v) => v + 1);
   };
-  const submit = () => {
+  const submit = async () => {
     const e = { ...validate(0), ...validate(1), ...validate(2) };
     setErrors(e);
     if (Object.keys(e).length) {
       setStep(e.nickname || e.contact || e.channelUrl ? 0 : e.reason || Object.keys(e).some((k) => k.startsWith("extra")) ? 1 : 2);
       return;
     }
-    const r = store.apply(c, { campaignId: c.id, nickname, contact, channelUrl: needsChannel ? channelUrl : "", reason, extra, optionalConsent: optional });
+    const r = await store.apply(c, { campaignId: c.id, nickname, contact, channelUrl: needsChannel ? channelUrl : "", reason, extra, optionalConsent: optional });
     if (!r.ok) {
       setGeneral(r.message);
       return;
@@ -104,7 +105,7 @@ export default function CampaignApply() {
       <AppScreen title="체험단 응모" onBack={back} tabBar={false} grouped={false} bottom={cta}>
         <ContentSection style={s.stack}>
           <PageTitle title="나의 이야기를 들려주세요" sub={c.title} />
-          <InfoBox>화면 확인용 데모입니다. 실제 연락처 대신 가상 정보를 입력해 주세요.</InfoBox>
+          <InfoBox>{authEnabled ? "선정되면 입력한 연락처로 안내해 드려요. 정확하게 적어 주세요." : "화면 확인용 데모입니다. 실제 연락처 대신 가상 정보를 입력해 주세요."}</InfoBox>
           {general ? <Text style={typo("label2", "regular", T.status.negative)}>{general}</Text> : null}
 
           {step === 0 ? (

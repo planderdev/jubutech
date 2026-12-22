@@ -22,9 +22,9 @@ export default function ShareJournal() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/journal/entries" as Href));
   if (!j) return <AppScreen title="복기 공유" onBack={back} tabBar={false}><ContentSection><EmptyState icon="lock-keyhole" title="접근할 수 없는 기록이에요" text="이 기록은 작성자만 볼 수 있어요." /></ContentSection></AppScreen>;
   const preview = journalSharePreview(j, opts, body);
-  const submit = () => {
+  const submit = async () => {
     if (!body.trim()) return setError("함께 나눌 이야기를 적어 주세요.");
-    const r = savePost({ topic: "주식·재테크", title, body: preview, sourceJournalId: j.id });
+    const r = await savePost({ topic: "주식·재테크", title, body: preview, sourceJournalId: j.id });
     if (!r.ok) return setError(r.message);
     router.replace(`/community/${r.id}` as Href);
   };

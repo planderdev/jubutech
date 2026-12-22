@@ -22,8 +22,8 @@ export default function PostForm() {
   const [body, setBody] = useState(existing?.body ?? "");
   const [error, setError] = useState("");
   const back = () => (router.canGoBack() ? router.back() : router.replace("/community" as Href));
-  const submit = () => {
-    const r = savePost({ id: existing?.id, topic, title, body });
+  const submit = async () => {
+    const r = await savePost({ id: existing?.id, topic, title, body });
     if (!r.ok) return setError(r.message);
     router.replace(`/community/${r.id}` as Href);
   };

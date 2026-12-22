@@ -34,8 +34,8 @@ export default function RateBrand() {
   if (!a || !c || !canRateBrand(a, r, brandRatings)) {
     return <AppScreen title="광고주 평가" onBack={back} tabBar={false}><ContentSection><EmptyState icon="star" title="평가할 수 없는 체험이에요" text="후기가 승인된 체험만, 한 번 평가할 수 있어요." actionLabel="돌아가기" actionVariant="weak" onAction={back} /></ContentSection></AppScreen>;
   }
-  const submit = () => {
-    const res = rateBrand({ applicationId: a.id, stars, shippedOnTime: onTime, matchedGuide: match, comment });
+  const submit = async () => {
+    const res = await rateBrand({ applicationId: a.id, stars, shippedOnTime: onTime, matchedGuide: match, comment });
     if (!res.ok) return setError(res.message);
     noticeDialog("광고주 평가", res.message);
     back();

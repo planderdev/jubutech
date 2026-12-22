@@ -69,7 +69,7 @@ export default function CampaignDetail() {
   ) : state === "open" && gate ? (
     <Button label={`${rules.trust.name} '${TRUST_GRADE_LABEL[gate]}'부터 응모할 수 있어요`} full onPress={() => router.push("/trust" as Href)} variant="neutral" style={{ flex: 1 }} />
   ) : state === "open" ? (
-    <Button label="응모하기" full onPress={() => router.push(`/campaign/${c.id}/apply` as Href)} style={{ flex: 1 }} />
+    <Button label="응모하기" full onPress={() => router.push((member.id === "guest" ? `/login?next=/campaign/${c.id}/apply` : `/campaign/${c.id}/apply`) as Href)} style={{ flex: 1 }} />
   ) : (
     <Button label={state === "closed" ? "모집 종료" : "모집 예정"} full disabled style={{ flex: 1 }} />
   );

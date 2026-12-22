@@ -1,19 +1,23 @@
 import "@/lib/clock";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { appNow, DEFAULT_NOTIFY_PREFS, EMPTY_SUBSIDY_PROFILE, DEMO_APPLICATIONS, DEMO_BRAND_RATINGS, DEMO_COMMENTS, DEMO_INVITE_CODES, DEMO_JOURNALS, DEMO_JOURNAL_GOALS, DEMO_MEMBERS, DEMO_MODERATION_WORDS, DEMO_NOTIFICATIONS, DEMO_POINTS, DEMO_POSTS, DEMO_REPORTS, DEMO_REVIEWS, DEMO_SAVED, DEMO_TRUST_EVENTS, REDEEM_MESSAGE, applyBlockedUntil, campaignGradeGate, canRateBrand, demoApplication, demoCampaignState, ensureInviteCode, hasTrustEvent, makeNotification, makeTrustEvent, moderateText, moderationMessage, moderationNote, redeemInviteCode, resolveRules, shouldAutoHide, subsidyDueAlerts, trustScore, TRUST_GRADE_LABEL, type CommunityTopic, type DemoApplication, type DemoJournal, type JournalInput, type DemoCampaign, type DemoComment, type DemoMember, type DemoNotification, type DemoPoint, type DemoPost, type DemoReport, type Inquiry, type InquiryCategory, type AppRules, type BrandRating, type InviteCode, type NotifyEvent, type NotifyPrefs, type Review, type SubsidyProfile, type RuleKey, type ReviewCheck, type ReviewStatus, type TrustEvent } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
+import { LiveProvider } from "@/lib/live-store";
+import { StoreContext } from "@/lib/store-context";
+import { authEnabled } from "@/lib/supabase";
 import { presentLocalNotification } from "@/lib/push";
 import { planReviewReminders, planSubsidyReminders, syncReviewReminders, syncSubsidyReminders } from "@/lib/reminders";
 
 /**
- * 모바일 데모 상태 — PHP `DemoRepository`(세션 저장)의 역할. Supabase 연결(W8) 전까지의 데이터 어댑터 자리.
+ * 모바일 데모 상태 — PHP `DemoRepository`(세션 저장)의 역할. 로그인을 켜지 않은 검토용 빌드에서만 쓴다.
+ * 로그인이 켜진 빌드는 같은 인터페이스(`DemoStore`)를 `live-store.tsx` 가 Supabase 로 채운다 — 화면은 둘을 구분하지 않고 `useDemo()` 만 쓴다.
  * 회원은 서연맘(m1) 고정. 응모·저장 변경분만 AsyncStorage 에 두고, 나머지는 `DEMO_*` 픽스처를 그대로 읽는다.
  */
 /** v2 (2026-12-22): 시계를 실제 시각으로 바꾸면서 올림 — v1 저장본은 10월 날짜라 오늘 기준 화면과 섞이지 않게 버린다 */
 const STORAGE_KEY = "jubutech.demo.v2";
 
-interface Persisted {
+export interface Persisted {
   applications: DemoApplication[];
   reviews: Review[];
   /** 1-3 지갑 내역 (원 = P). 후기 승인 시 `reward.reviewAmount` 가 여기 쌓인다 */
@@ -63,36 +67,39 @@ export interface ApplyInput {
   optionalConsent: boolean;
 }
 
-interface DemoStore extends Persisted {
+/** 실제 회원 모드에서는 서버 응답을 기다려야 하는 동작 — 화면은 `await` 로 받는다(데모 모드는 바로 돌려준다) */
+export type MaybeAsync<T> = T | Promise<T>;
+
+export interface DemoStore extends Persisted {
   hydrated: boolean;
   rules: AppRules;
   setRuleOverride: (key: RuleKey, value: unknown) => void;
   member: DemoMember;
   now: string;
   /** PHP actions.php `apply` — 검증은 화면에서 끝내고 여기서는 중복·모집 상태만 다시 본다 */
-  apply: (c: DemoCampaign, input: ApplyInput) => { ok: true; id: string } | { ok: false; message: string };
-  cancelApplication: (id: string) => { ok: boolean; message: string };
+  apply: (c: DemoCampaign, input: ApplyInput) => MaybeAsync<{ ok: true; id: string } | { ok: false; message: string }>;
+  cancelApplication: (id: string) => MaybeAsync<{ ok: boolean; message: string }>;
   saveShipping: (id: string, shipping: { recipient: string; address: string }) => void;
   /** PHP actions.php `submit_review` — 선정 건만, 승인·반려 뒤에는 불가. 보완 요청이면 같은 레코드를 pending 으로 되돌린다 */
-  submitReview: (applicationId: string, input: ReviewInput) => { ok: true; id: string; message: string } | { ok: false; message: string };
+  submitReview: (applicationId: string, input: ReviewInput) => MaybeAsync<{ ok: true; id: string; message: string } | { ok: false; message: string }>;
   /** PHP `admin_review` 의 자리 — 관리자(admin7)가 할 일을 데모 확인용으로 기기에서 흉내 낸다 */
   decideReview: (reviewId: string, status: ReviewStatus, feedback?: string) => void;
   /** 내 초대 코드 (없으면 만들어 저장) */
   myInviteCode: () => InviteCode;
   /** 초대 코드 입력 — 양쪽 보너스는 `rules.invite.bonus` 에 따라 W5(생활력)/선정(우선권)에서 반영 */
-  redeemInvite: (input: string) => { ok: boolean; message: string };
+  redeemInvite: (input: string) => MaybeAsync<{ ok: boolean; message: string }>;
   /** 내가 쓴 초대 코드 */
   usedInviteCode: () => InviteCode | undefined;
   toggleSaved: (articleId: string) => void;
   /** PHP actions.php `save_post` — id 가 있으면 수정 */
-  savePost: (input: { id?: string; topic: CommunityTopic; title: string; body: string; sourceJournalId?: string | null }) => { ok: true; id: string; message: string } | { ok: false; message: string };
+  savePost: (input: { id?: string; topic: CommunityTopic; title: string; body: string; sourceJournalId?: string | null }) => MaybeAsync<{ ok: true; id: string; message: string } | { ok: false; message: string }>;
   deletePost: (id: string) => void;
   togglePostLike: (id: string) => void;
-  addComment: (postId: string, body: string) => { ok: boolean; message: string };
+  addComment: (postId: string, body: string) => MaybeAsync<{ ok: boolean; message: string }>;
   deleteComment: (id: string) => void;
   /** "도움됐어요" — 처음 받을 때 작성자에게 생활력 `comment_liked` */
   toggleCommentLike: (id: string) => void;
-  reportPost: (postId: string, reason: string) => { ok: boolean; message: string };
+  reportPost: (postId: string, reason: string) => MaybeAsync<{ ok: boolean; message: string }>;
   /** PHP actions.php `save_journal` — 검증은 화면에서 `validateJournal` 로 끝낸다 */
   saveJournal: (input: { id?: string; input: JournalInput; draft: boolean }) => { id: string };
   deleteJournal: (id: string) => void;
@@ -103,16 +110,21 @@ interface DemoStore extends Persisted {
   /** 이벤트 → 알림함 + 기기 알림 */
   notify: (event: NotifyEvent) => void;
   saveSubsidyProfile: (profile: SubsidyProfile) => void;
-  addInquiry: (category: InquiryCategory, body: string) => { ok: boolean; message: string };
-  rateBrand: (input: { applicationId: string; stars: number; shippedOnTime: BrandRating["shippedOnTime"]; matchedGuide: BrandRating["matchedGuide"]; comment: string }) => { ok: boolean; message: string };
+  addInquiry: (category: InquiryCategory, body: string) => MaybeAsync<{ ok: boolean; message: string }>;
+  rateBrand: (input: { applicationId: string; stars: number; shippedOnTime: BrandRating["shippedOnTime"]; matchedGuide: BrandRating["matchedGuide"]; comment: string }) => MaybeAsync<{ ok: boolean; message: string }>;
   reset: () => void;
 }
 
 const seed = (): Persisted => ({ applications: DEMO_APPLICATIONS, reviews: DEMO_REVIEWS, points: DEMO_POINTS, saved: DEMO_SAVED[DEMO_MEMBERS[0].id] ?? [], inviteCodes: DEMO_INVITE_CODES, trustEvents: DEMO_TRUST_EVENTS, posts: DEMO_POSTS, comments: DEMO_COMMENTS, reports: DEMO_REPORTS, journals: DEMO_JOURNALS, journalGoals: DEMO_JOURNAL_GOALS[DEMO_MEMBERS[0].id] ?? {}, ruleOverrides: {}, brandRatings: DEMO_BRAND_RATINGS, notifications: DEMO_NOTIFICATIONS, notifyPrefs: DEFAULT_NOTIFY_PREFS, subsidyProfile: EMPTY_SUBSIDY_PROFILE, subsidyNotified: [], inquiries: [] });
 
-const Ctx = createContext<DemoStore | null>(null);
+const Ctx = StoreContext;
 
+/** 로그인이 켜진 빌드(`EXPO_PUBLIC_AUTH_ENABLED=1`)는 실제 회원 저장소(`live-store.tsx`), 아니면 기기 안 데모 저장소 */
 export function DemoProvider({ children }: { children: ReactNode }) {
+  return authEnabled ? <LiveProvider>{children}</LiveProvider> : <LocalDemoProvider>{children}</LocalDemoProvider>;
+}
+
+function LocalDemoProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<Persisted>(seed);
   const [hydrated, setHydrated] = useState(false);
   const skipPersist = useRef(true);

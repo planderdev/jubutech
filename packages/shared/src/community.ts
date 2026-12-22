@@ -70,8 +70,13 @@ export const DEMO_REPORTS: DemoReport[] = [
   { id: "rp2", target: "post", targetId: "p3", reporterId: "m4", reason: "같은 글을 반복해서 봤어요", status: "open", createdAt: "2026-10-20T18:00:00+09:00" },
 ];
 
+/** 실제 회원 닉네임 — 앱이 DB(`public_profiles`)에서 읽어 채운다. 데모 회원보다 먼저 본다 */
+const MEMBER_NAMES = new Map<string, string>();
+export function setMemberNames(names: Record<string, string>): void {
+  for (const [id, name] of Object.entries(names)) if (name) MEMBER_NAMES.set(id, name);
+}
 export function demoMemberName(id: string): string {
-  return DEMO_MEMBERS.find((m) => m.id === id)?.nickname ?? "탈퇴 회원";
+  return MEMBER_NAMES.get(id) ?? DEMO_MEMBERS.find((m) => m.id === id)?.nickname ?? "탈퇴 회원";
 }
 
 /** 공개 글 (최신순) — 주제가 있으면 걸러서 */

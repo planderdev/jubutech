@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Alert, Share, StyleSheet, Text, View } from "react-native";
+import { Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_MEMBERS, inviteBonusLabel, inviteShareMessage } from "@jubutech/shared";
+import { demoMemberName, inviteBonusLabel, inviteShareMessage } from "@jubutech/shared";
 import { EmptyState, PageTitle } from "@/components/campaign";
 import { InfoBox } from "@/components/form";
 import { Icon } from "@/components/icon";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { Button, GroupCard, GroupSection, ListHeader } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
+import { noticeDialog } from "@/lib/dialog";
+import { authEnabled } from "@/lib/supabase";
 import { RAD, SP, T, typo } from "@/theme";
 
 /**
@@ -34,7 +36,7 @@ export default function Invite() {
     try {
       await Share.share({ message: inviteShareMessage(mine.code, rules, webUrl), title: "주부테크 초대" });
     } catch (e) {
-      Alert.alert("공유하지 못했어요", e instanceof Error ? e.message : String(e));
+      noticeDialog("공유하지 못했어요", e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -71,7 +73,7 @@ export default function Invite() {
             <EmptyState icon="user-round" title="아직 초대한 친구가 없어요" text="코드를 공유하면 가입한 친구가 여기에 보여요." />
           ) : (
             mine.uses.map((u, i) => {
-              const m = DEMO_MEMBERS.find((x) => x.id === u.userId);
+              const m = { nickname: demoMemberName(u.userId) };
               return (
                 <View key={u.userId} style={[s.use, i < mine.uses.length - 1 && s.useDivider]}>
                   <View style={s.avatar}><Text style={typo("label1", "bold", T.primary.normal)}>{(m?.nickname ?? "친구").slice(0, 1)}</Text></View>
@@ -87,7 +89,7 @@ export default function Invite() {
       </GroupSection>
 
       <ContentSection>
-        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>보너스 종류와 조건은 운영 설정에서 바뀔 수 있어요 · 검토용 데모</Text>
+        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>보너스 종류와 조건은 운영 설정에서 바뀔 수 있어요{authEnabled ? "" : " · 검토용 데모"}</Text>
       </ContentSection>
     </AppScreen>
   );

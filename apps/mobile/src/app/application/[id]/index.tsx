@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { DEMO_CAMPAIGN_STATE_LABEL, REVIEW_STATUS, demoAppStatus, demoApplicationNext, canRateBrand, demoCampaignState, demoDateLabel, demoReview, missionWithDefaults, reviewCheckSummary } from "@jubutech/shared";
 import { DateRow, EmptyState } from "@/components/campaign";
@@ -9,6 +9,8 @@ import { AppScreen, ContentSection } from "@/components/screen";
 import { Badge, Button, GroupCard, GroupSection, TextButton } from "@/components/ui";
 import { ApplicationCard } from "@/app/(tabs)/campaigns/applications";
 import { useDemo } from "@/lib/demo-store";
+import { confirmDialog, noticeDialog } from "@/lib/dialog";
+import { authEnabled } from "@/lib/supabase";
 import { useContent } from "@/lib/content";
 import { SHELL, SP, T, typo } from "@/theme";
 
@@ -49,13 +51,10 @@ export default function ApplicationDetail() {
     }
     setShippingError("");
     store.saveShipping(a.id, { recipient, address });
-    Alert.alert("데모 배송 정보를 저장했어요.");
+    noticeDialog("배송 정보", "배송 정보를 저장했어요.");
   };
   const cancel = () =>
-    Alert.alert("응모 취소", "이 체험의 응모를 취소할까요? 모집 기간 중에는 다시 응모할 수 있어요.", [
-      { text: "닫기", style: "cancel" },
-      { text: "응모 취소", style: "destructive", onPress: () => { const res = store.cancelApplication(a.id); Alert.alert(res.message); } },
-    ]);
+    confirmDialog("응모 취소", "이 체험의 응모를 취소할까요? 모집 기간 중에는 다시 응모할 수 있어요.", async () => { const res = await store.cancelApplication(a.id); noticeDialog("응모 취소", res.message); }, { confirmLabel: "응모 취소", cancelLabel: "닫기", destructive: true });
 
   return (
     <AppScreen title="응모 내역" onBack={back} tabBar={false}>
@@ -119,7 +118,7 @@ export default function ApplicationDetail() {
                 <CheckResultList check={r.check} />
               </Accordion>
             ) : null}
-            {__DEV__ && (r.status === "pending" || r.status === "revision") ? (
+            {__DEV__ && !authEnabled && (r.status === "pending" || r.status === "revision") ? (
               <View style={s.devRow}>
                 <Text style={typo("caption1", "regular", T.label.assistive)}>검토용 데모(관리자 대신)</Text>
                 <TextButton label="보완 요청 받기" icon={null} onPress={() => store.decideReview(r.id, "revision", "사진 2장을 더 올려 주세요.")} />
@@ -134,7 +133,7 @@ export default function ApplicationDetail() {
         <GroupSection>
           <GroupCard style={s.content}>
             <Accordion title={`배송 정보 ${a.shipping ? "저장됨" : "입력"}`}>
-              <Text style={typo("label2", "regular", T.label.alternative)}>가상 배송지로 데모 흐름을 확인하세요. 실제 배송은 진행하지 않아요.</Text>
+              <Text style={typo("label2", "regular", T.label.alternative)}>{authEnabled ? "체험 제품을 받을 곳이에요. 제품 배송에만 써요." : "가상 배송지로 데모 흐름을 확인하세요. 실제 배송은 진행하지 않아요."}</Text>
               <Field label="수령인" value={recipient} onChangeText={setRecipient} autoCapitalize="sentences" />
               <Field label="배송지" value={address} onChangeText={setAddress} error={shippingError} autoCapitalize="sentences" />
               <Button label="배송 정보 저장" variant="weak" size="lg" onPress={saveShipping} />

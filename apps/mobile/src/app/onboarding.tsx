@@ -33,22 +33,22 @@ export default function Onboarding() {
   const [code, setCode] = useState(typeof codeParam === "string" ? codeParam : "");
   const [codeMsg, setCodeMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const used = store.usedInviteCode();
-  const applyCode = () => {
+  const applyCode = async () => {
     if (!code.trim()) return true;
-    const r = store.redeemInvite(code);
+    const r = await store.redeemInvite(code);
     setCodeMsg({ ok: r.ok, text: r.message });
     return r.ok;
   };
 
-  const start = (key: ServiceMode) => {
-    if (code.trim() && !used && !applyCode()) return;
+  const start = async (key: ServiceMode) => {
+    if (code.trim() && !used && !(await applyCode())) return;
     saveOnboarded();
     saveLastService(key);
     router.replace(`/${key}` as Href);
   };
   /** 카카오로 시작 — 목적을 저장한 뒤 로그인 화면으로. 키가 없으면 로그인 화면이 데모 안내를 띄운다 */
-  const startWithKakao = () => {
-    if (code.trim() && !used && !applyCode()) return;
+  const startWithKakao = async () => {
+    if (code.trim() && !used && !(await applyCode())) return;
     const key = choice ?? DEFAULT_SERVICE;
     saveOnboarded();
     saveLastService(key);

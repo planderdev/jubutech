@@ -19,7 +19,7 @@ const CATEGORY_ART: Record<string, ImageSource> = {
 export function HomeContext({ name, message }: { name: string; message: string }) {
   return (
     <View style={s.context} accessibilityRole="header">
-      <Text style={typo("body1", "bold")}>{name}님</Text>
+      <Text style={typo("body1", "bold")}>{name ? `${name}님` : "반가워요"}</Text>
       <Text style={typo("label1", "regular", T.label.assistive)}>·</Text>
       <Text style={[typo("label1", "regular", T.label.alternative), { flex: 1 }]}>{message}</Text>
     </View>

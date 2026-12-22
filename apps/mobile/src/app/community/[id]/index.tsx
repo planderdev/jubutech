@@ -43,14 +43,14 @@ export default function PostDetail() {
       noticeDialog("공유", "이 기기에서는 공유 시트를 열 수 없어요.");
     }
   };
-  const submitComment = () => {
-    const r = addComment(p.id, body);
+  const submitComment = async () => {
+    const r = await addComment(p.id, body);
     if (!r.ok) return setBodyError(r.message);
     setBody("");
     setBodyError("");
   };
-  const submitReport = () => {
-    const r = reportPost(p.id, reason);
+  const submitReport = async () => {
+    const r = await reportPost(p.id, reason);
     if (r.ok) {
       setReason("");
       // 신고가 쌓여 바로 가려지면 이 화면의 글도 사라지므로 결과는 대화상자로 알린다

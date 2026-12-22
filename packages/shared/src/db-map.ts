@@ -8,8 +8,12 @@ import type { DemoJournal } from "./journal";
 import type { BrandRating } from "./brand-rating";
 import type { MissionCard, Review, TrustEvent } from "./types";
 
-/** 데모 id("cp1")를 고정 UUID 로. 시드와 어댑터가 같은 값을 쓰게 한다. 6자 넘는 id 는 받지 않는다 */
+/** 데모 id("cp1")를 고정 UUID 로. 시드와 어댑터가 같은 값을 쓰게 한다. 6자 넘는 id 는 받지 않는다 (UUID 는 그대로 돌려준다) */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** DB 에서 온 실제 id(UUID)는 그대로 둔다 — 실제 회원 데이터와 데모 id 를 같은 변환 함수로 다루기 위해서 */
+export const isUuid = (id: string) => UUID_RE.test(id);
 export function demoUuid(id: string): string {
+  if (UUID_RE.test(id)) return id;
   const hex = Array.from(new TextEncoder().encode(id), (b) => b.toString(16).padStart(2, "0")).join("");
   if (hex.length > 12) throw new Error(`demoUuid: id 가 너무 길어요 (${id})`);
   return `00000000-0000-4000-8000-${hex.padStart(12, "0")}`;

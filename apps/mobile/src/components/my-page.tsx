@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import Constants from "expo-constants";
 import { ACCOUNT_DELETION, LEGAL_DOC_TITLE, myPosts, type ServiceMode } from "@jubutech/shared";
@@ -8,6 +8,8 @@ import { TrustCard } from "@/components/trust";
 import { WalletCard } from "@/components/wallet";
 import { useAuth } from "@/lib/auth";
 import { useDemo, useMyApplications } from "@/lib/demo-store";
+import { confirmDialog, noticeDialog } from "@/lib/dialog";
+import { authEnabled } from "@/lib/supabase";
 import { RAD, SP, T, typo } from "@/theme";
 
 /**
@@ -20,21 +22,19 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
   const { member, saved } = useDemo();
   const mine = useMyApplications();
   const auth = useAuth();
-  // 로그인돼 있으면 카카오 프로필 이름을, 아니면 데모 회원(서연맘)을 보여 준다. 데이터 연결(W8) 전까지 응모·지갑은 데모 회원 기준
-  const nickname = auth.user?.nickname ?? member.nickname;
+  // 이름은 저장소의 회원(로그인 회원의 프로필, 데모 빌드는 서연맘)에서. 로그인 전(손님)은 이름 없이 인사만
+  const guest = member.id === "guest";
+  const nickname = guest ? "" : member.nickname || auth.user?.nickname || "주부";
   const { inviteCodes, posts, journals: myJournals, reset, rules } = useDemo();
   const invited = inviteCodes.find((c) => c.ownerId === member.id)?.uses.length ?? 0;
   const version = Constants.expoConfig?.version ?? "0.1.0";
   // 심사 요건(Apple 5.1.1(v)·Google): 앱 안에서 계정 삭제를 시작할 수 있어야 한다. 로그인 전엔 기기의 둘러보기 기록만 지운다
   const deleteAccount = () => {
     if (auth.status !== "signed-in") {
-      Alert.alert(ACCOUNT_DELETION.title, ACCOUNT_DELETION.demo, [{ text: ACCOUNT_DELETION.cancel, style: "cancel" }, { text: "기록 지우기", style: "destructive", onPress: () => reset() }]);
+      confirmDialog(ACCOUNT_DELETION.title, ACCOUNT_DELETION.demo, () => reset(), { confirmLabel: "기록 지우기", cancelLabel: ACCOUNT_DELETION.cancel, destructive: true });
       return;
     }
-    Alert.alert(ACCOUNT_DELETION.title, ACCOUNT_DELETION.body, [
-      { text: ACCOUNT_DELETION.cancel, style: "cancel" },
-      { text: ACCOUNT_DELETION.confirm, style: "destructive", onPress: async () => { const r = await auth.deleteAccount(); reset(); Alert.alert(ACCOUNT_DELETION.title, r.message); } },
-    ]);
+    confirmDialog(ACCOUNT_DELETION.title, ACCOUNT_DELETION.body, async () => { const r = await auth.deleteAccount(); reset(); noticeDialog(ACCOUNT_DELETION.title, r.message); }, { confirmLabel: ACCOUNT_DELETION.confirm, cancelLabel: ACCOUNT_DELETION.cancel, destructive: true });
   };
   const applications = { icon: "gift", title: "내 응모 현황", sub: `${mine.length}건`, onPress: () => router.push("/campaigns/applications" as Href) };
   const journals = { icon: "notebook-pen", title: "나의 매매일지", sub: `${myJournals.filter((j) => j.memberId === member.id).length}건`, onPress: () => router.push("/journal/entries" as Href) };
@@ -44,13 +44,13 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
     <AppScreen heading="마이">
       <GroupSection>
         <GroupCard style={s.profile}>
-          <View style={s.avatar} accessibilityRole="image" accessibilityLabel={`${nickname} 아바타`}>
-            <Text style={typo("heading1", "bold", T.primary.normal)}>{nickname.slice(0, 1)}</Text>
+          <View style={s.avatar} accessibilityRole="image" accessibilityLabel={guest ? "프로필" : `${nickname} 아바타`}>
+            <Text style={typo("heading1", "bold", T.primary.normal)}>{nickname.slice(0, 1) || "J"}</Text>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={typo("label2", "regular", T.label.alternative)}>{auth.status === "signed-in" ? `카카오 계정 · ${auth.user?.email ?? "연결됨"}` : "오늘도 나만의 속도로"}</Text>
-            <Text style={typo("title2", "bold")}>{nickname}님</Text>
-            <Text style={typo("label2", "semibold", T.label.neutral)}>Lv. 3 · 꾸준한 새싹</Text>
+            <Text style={typo("title2", "bold")}>{guest ? "반가워요" : `${nickname}님`}</Text>
+            {authEnabled ? null : <Text style={typo("label2", "semibold", T.label.neutral)}>Lv. 3 · 꾸준한 새싹</Text>}
           </View>
         </GroupCard>
         {auth.status === "guest" || auth.status === "demo" ? (
@@ -104,7 +104,7 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
       </GroupSection>
 
       <ContentSection>
-        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>검토용 빌드 · 금액은 실제 지급이 없는 예시예요 · 리워드는 체험단 활동의 대가로만 지급돼요</Text>
+        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>{authEnabled ? "" : "검토용 빌드 · 금액은 실제 지급이 없는 예시예요 · "}리워드는 체험단 활동의 대가로만 지급돼요</Text>
       </ContentSection>
     </AppScreen>
   );

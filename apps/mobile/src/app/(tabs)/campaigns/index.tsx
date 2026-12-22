@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_MEMBERS, DEMO_SETTINGS, demoCampaignState, demoVisibleBanners, demoVisibleCampaigns } from "@jubutech/shared";
+import { DEMO_SETTINGS, demoCampaignState, demoVisibleBanners, demoVisibleCampaigns } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { BannerSlider } from "@/components/banner-slider";
 import { MoneyCards } from "@/components/money-cards";
 import { CampaignGrid, CampaignShortcuts } from "@/components/campaign";
 import { HomeContext } from "@/components/finance";
+import { useDemo } from "@/lib/demo-store";
+import { authEnabled } from "@/lib/supabase";
 import { SearchInput } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
 import { GroupCard, GroupSection, ListHeader } from "@/components/ui";
@@ -19,7 +21,7 @@ import { SP, T, typo } from "@/theme";
 export default function CampaignHome() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const me = DEMO_MEMBERS[0];
+  const { member: me } = useDemo();
   const { campaigns } = useContent();
   const open = demoVisibleCampaigns(campaigns).filter((c) => demoCampaignState(c) === "open");
   const explore = (params: Record<string, string>) => router.push({ pathname: "/campaigns/explore", params } as Href);
@@ -52,7 +54,7 @@ export default function CampaignHome() {
       </GroupSection>
 
       <ContentSection>
-        <Text style={[typo("caption2", "regular", T.label.alternative), s.caption]}>데모 기준 2026.10.21 · 제공 내역과 보상은 예시예요.</Text>
+        {authEnabled ? null : <Text style={[typo("caption2", "regular", T.label.alternative), s.caption]}>데모 기준 2026.10.21 · 제공 내역과 보상은 예시예요.</Text>}
       </ContentSection>
     </AppScreen>
   );
