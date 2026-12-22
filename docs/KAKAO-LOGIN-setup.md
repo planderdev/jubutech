@@ -3,7 +3,7 @@
 앱 코드는 준비돼 있다(`apps/mobile/src/lib/auth.tsx`, `app/login.tsx`, `app/auth/callback.tsx`). 아래 계정 설정만 하면 동작한다.
 방식: **Supabase Auth 의 카카오 OAuth** — 네이티브 카카오 SDK 없이 시스템 브라우저로 로그인하므로 Expo Go 에서도 되고, 앱스토어 심사용 빌드에서도 같은 코드를 쓴다.
 
-**지금 상태 (2026-12-22):** Supabase 에 카카오 제공자가 꺼져 있다(`/auth/v1/settings` 의 `external.kakao=false`). 로그인을 켠 채(`EXPO_PUBLIC_AUTH_ENABLED=1`) 웹으로 실행해 "카카오로 시작" → Supabase 인증 주소(`provider=kakao`, PKCE, `redirect_to=…/auth/callback`)까지 가는 것을 확인했다. 그 뒤는 아래 1·2 를 해야 진행된다.
+**지금 상태 (2026-12-22):** Supabase 에 카카오 제공자가 꺼져 있다(`/auth/v1/settings` 의 `external.kakao=false`). 로그인을 켠 채(`EXPO_PUBLIC_AUTH_ENABLED=1`) 웹으로 실행해 "카카오로 시작" → Supabase 인증 주소(`provider=kakao`, PKCE, `redirect_to=…/auth/callback`)까지 가는 것을 확인했다. 그 뒤는 아래 0·1 과 2-1 을 해야 진행된다. **2-2(Site URL·Redirect URLs)는 같은 날 등록을 마쳤다** — 대시보드에서 저장 후 새로고침해 Site URL 과 Redirect URL 5개를 확인.
 같은 날 고친 것: 로그인을 켜면 웹 빌드가 서버 렌더에서 `window is not defined` 로 죽던 문제(`lib/supabase.ts` 의 세션 저장소).
 
 **정한 것 (2026-12-22 대표 결정, 프로젝트 카드에 기록):**
@@ -38,7 +38,7 @@
 
 1. **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
    - **Allow users without an email** 도 ON — 이메일을 받지 않으므로 필수다. (켜지 않으면 가입이 거절된다)
-2. **Authentication → URL Configuration**:
+2. **Authentication → URL Configuration** (2026-12-22 완료 — 이전 값은 Site URL `http://localhost:3000`, Redirect URLs 없음):
    - Site URL: `https://jubutech-app.vercel.app`
    - Redirect URLs (전부 추가):
      - `https://jubutech-app.vercel.app/auth/callback` (앱 웹 미리보기)
