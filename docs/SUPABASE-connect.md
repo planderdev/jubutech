@@ -7,7 +7,7 @@
 | 항목 | 상태 |
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
-| 스키마 | `0001`~`0008` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한 / `0008_profile_trust.sql`: 생활력 점수 분리) |
+| 스키마 | `0001`~`0009` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한 / `0008_profile_trust.sql`: 생활력 점수 분리 / `0009_profile_channels_scope.sql`: SNS 채널 공개 범위 축소) |
 | 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
 | 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
@@ -70,10 +70,18 @@
 - 쓰기는 누구에게도 열지 않았다(API 역할은 읽기 권한만). 점수는 `trust_events` 에 이벤트가 들어갈 때 트리거(`apply_trust_event`)만 고친다. 관리자가 점수를 조정할 때도 이벤트를 넣는다.
 - 열 권한(`grant select (열)`)으로 막지 않은 이유: 그러면 `profiles` 의 `select *` 가 전부 실패하고 관리자도 자기 로그인으로 점수를 못 읽는다.
 - 개발 DB 의 점수는 7명 모두 0점이었다(생활력 이벤트를 넣은 적이 없다) — 열을 없애며 잃은 값은 없다. 데이터가 있는 DB 에 적용해도 점수가 보존되는 것은 로컬에서 확인했다.
-- 확인: 공개 키로 `profile_trust` 는 권한 거부(42501), `profiles.trust_score` 는 없는 열(42703). 회원·관리자 역할별 동작은 `npm run check:rls`. `npm run db:check` 도 이제 0001~0008 전체를 적용해 본다.
+- 확인: 공개 키로 `profile_trust` 는 권한 거부(42501), `profiles.trust_score` 는 없는 열(42703). 회원·관리자 역할별 동작은 `npm run check:rls`. `npm run db:check` 도 이제 마이그레이션 전체를 적용해 본다.
 
-**아직 남은 것 (미적용, 결정 필요):**
-- `profile_channels: public read` 도 `using (true)` 다(지금 0행). 회원의 SNS 주소·팔로워 수를 누구에게까지 보일지 정해야 한다.
+### 회원 SNS 채널 공개 범위 축소 (2026-12-22 적용, `0009_profile_channels_scope.sql`)
+
+점검에서 나온 문제: `profile_channels: public read` 가 `using (true)` 라서 공개 키만 있으면 누구나 모든 회원의 SNS 주소·팔로워 수를 읽을 수 있었다(지금 0행이라 실제 노출은 없었다).
+
+- 읽을 수 있는 사람: **본인**(기존 `owner write`), **그 회원이 응모한 캠페인의 광고주**(`advertiser read applicants`), **관리자**(`admin all`).
+- 광고주는 응모 상태가 `cancelled`(회원이 응모 취소)가 되면 다시 못 본다. 탈락(`rejected`)·완료 뒤에는 계속 보인다 — 이 범위를 더 줄일지는 정하지 않았다.
+- 쓰기는 본인과 관리자만(광고주는 읽기만).
+- 확인: 동작은 `npm run check:rls` 로 임베디드 Postgres 에서 확인했다(익명 0행, 회원은 자기 것만, 광고주는 자기 캠페인 응모자 것만, 취소 뒤 안 보임, 광고주 수정 불가). 개발 DB 는 표가 비어 있어서 정책이 바뀐 것까지만 확인했다.
+
+이로써 2026-12-22 점검에서 나온 회원 정보 관련 항목(프로필 공개 읽기, 본인 수정 범위, 생활력 점수, SNS 채널)은 모두 적용했다. 로그인을 연결하면 실제 로그인 토큰으로 `check:rls` 와 같은 항목을 개발 DB 에서 한 번 확인한다.
 
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.
 
