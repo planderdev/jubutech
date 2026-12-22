@@ -6,9 +6,9 @@
 **지금 상태 (2026-12-22):** Supabase 에 카카오 제공자가 꺼져 있다(`/auth/v1/settings` 의 `external.kakao=false`). 로그인을 켠 채(`EXPO_PUBLIC_AUTH_ENABLED=1`) 웹으로 실행해 "카카오로 시작" → Supabase 인증 주소(`provider=kakao`, PKCE, `redirect_to=…/auth/callback`)까지 가는 것을 확인했다. 그 뒤는 아래 1·2 를 해야 진행된다.
 같은 날 고친 것: 로그인을 켜면 웹 빌드가 서버 렌더에서 `window is not defined` 로 죽던 문제(`lib/supabase.ts` 의 세션 저장소).
 
-**먼저 정할 것 (프로젝트 카드 "카카오·네이버 로그인" 이 미정):**
-1. 카카오 개발자 앱을 **어느 카카오 계정**으로 만들지 — 회사 공용 계정을 쓴다(직원 개인 계정으로 만들면 퇴사 때 잠긴다).
-2. **이메일을 받을지** — 받으려면 카카오 "비즈 앱" 전환(사업자 정보 등록)이 필요하다. 안 받으면 닉네임·프로필 사진만으로 가입되고, Supabase 에서 "Allow users without an email" 을 켠다. 어느 쪽이든 받는 항목을 개인정보처리방침에 적는다.
+**정한 것 (2026-12-22 대표 결정, 프로젝트 카드에 기록):**
+1. 카카오 개발자 앱은 **회사 공용 카카오 계정**으로 만든다(직원 개인 계정으로 만들면 퇴사 때 잠긴다). 만든 뒤 계정 이름을 카드에 적는다.
+2. **이메일은 받지 않는다.** 닉네임·프로필 사진만으로 가입된다. 그래서 아래 1-4 의 이메일 동의항목은 건너뛰고, 2-1 에서 **Allow users without an email 을 반드시 켠다**. 개인정보처리방침에는 닉네임·프로필 사진을 수집 항목으로 적는다. 이메일이 필요해지면 그때 비즈 앱 전환을 다시 정한다.
 
 키·시크릿은 저장소·채팅에 적지 않는다. 카카오 콘솔에서 복사해 Supabase 대시보드에 바로 붙여 넣는다.
 
@@ -24,13 +24,13 @@
 3. **제품 설정 → 카카오 로그인 → 일반** → 사용 설정 **ON**.
 4. **제품 설정 → 카카오 로그인 → 동의항목**:
    - 닉네임(`profile_nickname`) 필수, 프로필 사진(`profile_image`) 선택
-   - 카카오계정 이메일(`account_email`) 은 비즈 앱에서만 설정할 수 있다(앱 설정 → 앱 → 일반 → 사업자 정보). 안 받기로 했으면 건너뛴다.
+   - 카카오계정 이메일(`account_email`) 은 받지 않기로 했으므로 설정하지 않는다(비즈 앱에서만 설정할 수 있는 항목이다).
 5. 테스트 계정: 앱이 개발 단계일 때 팀원으로 등록한 카카오 계정만 로그인되는지는 **콘솔에서 확인 필요**(예전 안내 기준). 로그인이 "권한 없음"으로 막히면 앱 설정 → 팀 관리에서 테스터 계정을 초대한다.
 
 ## 2. Supabase 대시보드 (프로젝트 `jubutech`)
 
 1. **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
-   - 이메일을 안 받기로 했으면 **Allow users without an email** 도 ON. (켜지 않으면 이메일 없는 계정은 가입이 거절된다)
+   - **Allow users without an email** 도 ON — 이메일을 받지 않으므로 필수다. (켜지 않으면 가입이 거절된다)
 2. **Authentication → URL Configuration**:
    - Site URL: `https://jubutech-app.vercel.app`
    - Redirect URLs (전부 추가):
