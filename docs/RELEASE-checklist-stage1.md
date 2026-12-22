@@ -43,7 +43,7 @@
 | 2 | 스토어 설명·키워드·카테고리·심사 메모 초안 | ✅ | `STORE_LISTING` — 콘솔에 붙여 넣기 |
 | 3 | 아이콘·스플래시 | ✅ | `apps/mobile/assets/images` (W1) |
 | 4 | 스토어 스크린샷 | 🟡 | `docs/screenshots/stage1/` 에 에뮬레이터 캡처(1080×2400). 스토어 규격(iOS 6.7"·Android 16:9) 재촬영은 기기/빌드 확정 후 |
-| 5 | EAS 빌드 설정(`eas.json`)·Apple 개발자 계정·Google Play 콘솔 | ⬜ | 계정이 없다. 대표님 명의로 등록 후 `eas build --profile preview` |
+| 5 | EAS 빌드 설정(`eas.json`)·Apple 개발자 계정·Google Play 콘솔 | 🔶 | 계정은 클라이언트가 만들었다(2026-12-23 대표 확인). 플랜더 초대와 계정 이름을 받은 뒤 `eas init` → `eas build --profile preview`. `apps/mobile/eas.json` 은 준비만 됐고 빌드로 확인 전. **빌드 환경 변수(`EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_ANON_KEY`·`EXPO_PUBLIC_AUTH_ENABLED`)를 EAS 에 넣지 않으면 앱이 데모 모드로 빌드된다** |
 | 6 | 카카오 로그인 키·Redirect URL | ⬜ | `docs/KAKAO-LOGIN-setup.md`. 심사 빌드는 로그인 없이도 전부 둘러볼 수 있어 키 없이 제출 가능하나, 로그인 버튼이 실패 문구를 보이므로 키 등록 권장 |
 | 7 | Supabase 프로젝트 ref (W8) | ⬜ | 없으면 데모 데이터로 심사 제출. 심사 메모에 "검토용 빌드" 고지 포함됨 |
 | 8 | `npm run typecheck`·`npm run tokens:check` | ✅ | 2026-11-01 통과 (shared·web·mobile) |
