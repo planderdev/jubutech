@@ -7,12 +7,12 @@
 | 항목 | 상태 |
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
-| 스키마 | `0001`~`0005` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수) |
+| 스키마 | `0001`~`0006` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소) |
 | 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
 | 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
 | 앱 웹 배포 | Vercel `jubutech-app` (https://jubutech-app.vercel.app) — `scripts/deploy-app-web.sh` |
-| 남은 보안 경고 | `is_admin()`·`delete_my_account()`·`brand_rating_stats()` 실행 권한(의도), 유출 비밀번호 검사 꺼짐(이메일 로그인 안 씀) |
+| 남은 보안 경고 | `is_admin()`·`delete_my_account()`·`brand_rating_stats()`·`public_profiles()` 실행 권한(의도), 유출 비밀번호 검사 꺼짐(이메일 로그인 안 씀) |
 
 ### 날짜 기준 (2026-12-22)
 
@@ -32,9 +32,29 @@
 | 배포된 앱 번들(jubutech-app) | 공개용 publishable 키 1개만. service_role·secret 키 없음 (`sb_secret_` 문자열은 supabase-js 의 접두사 검사 코드) |
 | RLS | public 테이블 31개 전부 켜짐 |
 | 앱이 익명으로 읽는 테이블 쓰기 | `campaigns`·`notices`·`app_settings`·`info_articles`·`info_categories` 는 `is_admin()` 또는 본인(`auth.uid()`)만 쓸 수 있다 — 익명 키로는 쓰기 불가(정책 정의 확인) |
-| Supabase 보안 어드바이저 | 경고 3종 그대로(기존에 의도로 기록한 것): `is_admin()`·`brand_rating_stats()`·`delete_my_account()` 실행 권한, 유출 비밀번호 검사 꺼짐 |
+| Supabase 보안 어드바이저 | 경고만(의도로 기록한 것): `is_admin()`·`brand_rating_stats()`·`delete_my_account()`·`public_profiles()` 실행 권한, 유출 비밀번호 검사 꺼짐 |
 
-**로그인 열기 전에 고칠 것 (미적용, 결정 필요):** `profiles: public read` 정책이 `using (true)` 라서 공개 키만 있으면 누구나 `name`(실명)·`masked_contact`·`points`·`trust_score`·`account_status` 를 읽을 수 있다. 지금은 가상 데모 회원 7명뿐이라 노출되는 실제 정보는 없지만, 실제 회원이 가입하면 문제가 된다. 생활력 점수는 운영 규칙(`trust.visibleToUsers=false`)상 사용자에게도 안 보이는 값인데 DB 에서는 공개다. 제안: 공개용은 `nickname`·`level`·`badges`·`region`(시 단위)만 담은 뷰로 바꾸고, 원본 테이블은 본인·관리자만 읽게 한다.
+### 프로필 공개 범위 축소 (2026-12-22 적용, `0006_profiles_public_scope.sql`)
+
+점검에서 나온 문제: `profiles: public read` 정책이 `using (true)` 라서 공개 키만 있으면 누구나 모든 회원의 `name`(실명)·`masked_contact`·`points`·`trust_score`·`account_status` 를 읽을 수 있었다(가상 데모 회원 7명뿐이라 실제 노출은 없었다).
+
+| | 적용 전 | 적용 후 |
+|---|---|---|
+| 공개 키로 `profiles` 읽기 | 7행, 15개 열 전부 | 0행 |
+| 로그인 회원 | 모든 회원 전체 열 | 본인 행만 (`profiles: self read`) |
+| 관리자 | 전체 | 전체 (`profiles: admin all`, 그대로) |
+| 남의 닉네임 등 | `profiles` 직접 조회 | `rpc('public_profiles', { ids })` → `id`·`nickname`·`level`·`badges`·`region` 5개 열만 |
+
+- `public_profiles(ids uuid[])` 는 id 를 알아야만 조회된다(전체 회원 목록 불가). 한 번에 200명까지, 201번째부터는 무시한다.
+- 뷰가 아니라 함수인 이유: 0005 에서 정한 대로 SECURITY DEFINER 뷰(어드바이저 오류 등급)를 피한다. 그래서 어드바이저의 "SECURITY DEFINER 함수 실행 가능" 경고에 `public_profiles` 가 하나 더 붙는다(의도).
+- 앱에서 쓸 때: 글·후기 목록을 읽은 뒤 작성자 id 를 모아 한 번 호출한다. PostgREST 임베드(`author:profiles(nickname)`)는 남의 행이 안 읽혀서 쓸 수 없다.
+- `region` 은 그대로 공개되므로 **시 단위까지만 저장한다**(예: `성남시`). 동·상세 주소를 넣지 않는다.
+- 점검: `npm run check:rls` (임베디드 Postgres 에서 익명·회원·관리자 역할로 읽기 범위 확인, 원격 DB 는 건드리지 않음).
+
+**아직 남은 것 (미적용, 결정 필요):**
+- `profiles: self update` 가 열을 가리지 않는다. 로그인한 회원이 API 로 자기 `points`·`trust_score`·`level`·`badges`·`account_status` 를 직접 바꿀 수 있다(`role` 만 막혀 있음). 로그인을 열기 전에 수정 가능한 열을 `nickname`·`region`·`tags`·`intro`·`brand` 정도로 제한해야 한다.
+- 본인은 자기 `trust_score` 를 읽을 수 있다. 운영 규칙(`trust.visibleToUsers=false`)과 맞추려면 열 권한을 따로 막아야 한다.
+- `profile_channels: public read` 도 `using (true)` 다(지금 0행). 회원의 SNS 주소·팔로워 수를 누구에게까지 보일지 정해야 한다.
 
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.
 

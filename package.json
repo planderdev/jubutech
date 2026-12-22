@@ -24,6 +24,7 @@
     "db:check": "tsx scripts/db-roundtrip.mts",
     "db:verify-remote": "tsx scripts/verify-remote.mts apps/mobile/.env.local",
     "db:redate": "tsx scripts/redate-demo.mts",
+    "check:rls": "tsx scripts/check-profiles-rls.mts",
     "check:clock": "tsx scripts/check-clock.mts"
   },
   "devDependencies": {

@@ -1,5 +1,6 @@
 // Supabase 데이터베이스 타입 — 프로젝트 jubutech(khepqjkblymwzuufzull) 에서 생성 (2026-11-12, 0001~0005 적용 후, MCP generate_typescript_types).
 // 마이그레이션을 바꾸면 다시 생성한다. 손으로 고치지 않는다.
+// 2026-12-22 0006: 스키마 변화가 함수 1개(public_profiles)뿐이라 그 항목만 생성기 형식으로 더했다. 다음에 테이블·열이 바뀌면 전체를 다시 생성한다.
 export type Json =
   | string
   | number
@@ -1504,6 +1505,16 @@ export type Database = {
       }
       delete_my_account: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      public_profiles: {
+        Args: { ids: string[] }
+        Returns: {
+          badges: string[]
+          id: string
+          level: number
+          nickname: string
+          region: string
+        }[]
+      }
     }
     Enums: {
       application_status:
