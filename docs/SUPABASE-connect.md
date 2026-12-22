@@ -24,6 +24,18 @@
 - 점검 스크립트·시드 생성기(`check:shared`, `db:check`, `db:seed`)는 결과를 고정하려고 데모 시계 그대로 둔다.
 - 점검: `npm run check:clock`, `npm run db:verify-remote`.
 
+### 보안 점검 (2026-12-22, 읽기 전용)
+
+| 항목 | 결과 |
+|---|---|
+| 저장소(공개)에 올라간 env·비밀값 | `.env.example` 2개뿐. 추적 파일에서 JWT·secret 키·관리자 키 패턴 없음 |
+| 배포된 앱 번들(jubutech-app) | 공개용 publishable 키 1개만. service_role·secret 키 없음 (`sb_secret_` 문자열은 supabase-js 의 접두사 검사 코드) |
+| RLS | public 테이블 31개 전부 켜짐 |
+| 앱이 익명으로 읽는 테이블 쓰기 | `campaigns`·`notices`·`app_settings`·`info_articles`·`info_categories` 는 `is_admin()` 또는 본인(`auth.uid()`)만 쓸 수 있다 — 익명 키로는 쓰기 불가(정책 정의 확인) |
+| Supabase 보안 어드바이저 | 경고 3종 그대로(기존에 의도로 기록한 것): `is_admin()`·`brand_rating_stats()`·`delete_my_account()` 실행 권한, 유출 비밀번호 검사 꺼짐 |
+
+**로그인 열기 전에 고칠 것 (미적용, 결정 필요):** `profiles: public read` 정책이 `using (true)` 라서 공개 키만 있으면 누구나 `name`(실명)·`masked_contact`·`points`·`trust_score`·`account_status` 를 읽을 수 있다. 지금은 가상 데모 회원 7명뿐이라 노출되는 실제 정보는 없지만, 실제 회원이 가입하면 문제가 된다. 생활력 점수는 운영 규칙(`trust.visibleToUsers=false`)상 사용자에게도 안 보이는 값인데 DB 에서는 공개다. 제안: 공개용은 `nickname`·`level`·`badges`·`region`(시 단위)만 담은 뷰로 바꾸고, 원본 테이블은 본인·관리자만 읽게 한다.
+
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.
 
 ## 0. 지금 준비된 것
