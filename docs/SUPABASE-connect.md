@@ -7,7 +7,7 @@
 | 항목 | 상태 |
 |---|---|
 | 프로젝트 | `jubutech` (ref `khepqjkblymwzuufzull`, `ap-northeast-2`, planderdev's Org, 월 $10) — 대표님 승인 후 생성 |
-| 스키마 | `0001`~`0006` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소) |
+| 스키마 | `0001`~`0007` 적용 (`0005_security.sql`: 트리거 함수 rpc 차단, 광고주 평가 통계 뷰 → 함수 / `0006_profiles_public_scope.sql`: 프로필 공개 범위 축소 / `0007_profiles_self_update_guard.sql`: 본인 수정 가능 항목 제한) |
 | 데이터 | 데모 회원 7명(`*@jubutech.invalid`, 로그인 불가)·정보 카테고리 8개·정보 글 12개, 2026-12-22 체험단 8건·공지 2건 추가(`seed.sql` 의 해당 두 블록). 응모·후기·커뮤니티·지갑 등 회원 데이터 시드는 아직 |
 | 앱 연결 | 로그인 없이 읽는 공개 묶음을 DB 에서 읽는다 — `apps/mobile/src/lib/content.tsx`: 재테크 정보(글·카테고리), 체험단, 공지, 운영 규칙(`app_settings`). 묶음마다 행이 없으면 그 묶음만 데모를 쓴다(2026-12-22 2차). 2026-12-22 시드 뒤로 네 묶음 모두 DB 를 읽는다 — `npm run db:verify-remote` 가 익명 키로 읽은 값이 데모 원본과 같은지 비교한다. 응모·후기·커뮤니티·지갑·일지 등 회원 데이터는 아직 데모 저장소(로그인 필요) |
 | 로그인 | `EXPO_PUBLIC_AUTH_ENABLED=1` 일 때만 켜진다. 카카오 제공자를 켜기 전에는 비워 둔다(데모 계정으로 둘러봄) |
@@ -49,10 +49,19 @@
 - 뷰가 아니라 함수인 이유: 0005 에서 정한 대로 SECURITY DEFINER 뷰(어드바이저 오류 등급)를 피한다. 그래서 어드바이저의 "SECURITY DEFINER 함수 실행 가능" 경고에 `public_profiles` 가 하나 더 붙는다(의도).
 - 앱에서 쓸 때: 글·후기 목록을 읽은 뒤 작성자 id 를 모아 한 번 호출한다. PostgREST 임베드(`author:profiles(nickname)`)는 남의 행이 안 읽혀서 쓸 수 없다.
 - `region` 은 그대로 공개되므로 **시 단위까지만 저장한다**(예: `성남시`). 동·상세 주소를 넣지 않는다.
-- 점검: `npm run check:rls` (임베디드 Postgres 에서 익명·회원·관리자 역할로 읽기 범위 확인, 원격 DB 는 건드리지 않음).
+- 점검: `npm run check:rls` (임베디드 Postgres 에서 익명·회원·관리자 역할로 읽기·수정 범위 확인, 원격 DB 는 건드리지 않음).
+
+### 프로필 본인 수정 가능 항목 제한 (2026-12-22 적용, `0007_profiles_self_update_guard.sql`)
+
+점검에서 나온 문제: `profiles: self update` 가 열을 가리지 않아서, 로그인한 회원이 API 로 자기 `points`·`trust_score`·`level`·`badges`·`account_status`(정지 해제)·`name`·`masked_contact` 를 직접 바꿀 수 있었다(`role` 만 막혀 있었다).
+
+- 회원이 직접 바꿀 수 있는 열: `nickname`·`region`·`tags`·`intro`·`brand`. 그 밖의 열이 하나라도 달라지면 수정 전체를 거절한다(오류 코드 `42501`).
+- 방식: `profiles` 의 `before update` 트리거(`guard_profile_self_update`). **허용 목록**이라 나중에 열을 추가해도 기본은 "회원이 못 바꿈"이다. 회원이 바꿀 수 있어야 하는 열을 추가하면 함수의 `editable` 목록에 넣는다.
+- 막지 않는 경로: 관리자(`is_admin()`), `service_role`, 그리고 SECURITY DEFINER 함수·트리거(생활력 반영 `apply_trust_event`, 앞으로 만들 포인트 적립). **포인트·레벨·배지를 바꾸는 기능은 앱에서 `profiles` 를 직접 고치지 말고 서버 쪽 함수로 만든다.**
+- 열 권한(`grant update (열)`)으로 하지 않은 이유: 그러면 관리자가 자기 로그인으로 회원 정지·포인트 조정을 못 하게 된다.
+- 확인 범위: 동작은 `npm run check:rls` 로 임베디드 Postgres 에서 확인했다(회원의 8개 열 수정 거절, 허용 5개 열 수정 통과, 관리자·서버 함수·생활력 트리거 통과). 개발 DB 에서는 트리거가 걸려 있고 켜져 있는 것까지 확인했다 — 실제 로그인 토큰으로 해 보는 확인은 로그인 연결 뒤에 한다.
 
 **아직 남은 것 (미적용, 결정 필요):**
-- `profiles: self update` 가 열을 가리지 않는다. 로그인한 회원이 API 로 자기 `points`·`trust_score`·`level`·`badges`·`account_status` 를 직접 바꿀 수 있다(`role` 만 막혀 있음). 로그인을 열기 전에 수정 가능한 열을 `nickname`·`region`·`tags`·`intro`·`brand` 정도로 제한해야 한다.
 - 본인은 자기 `trust_score` 를 읽을 수 있다. 운영 규칙(`trust.visibleToUsers=false`)과 맞추려면 열 권한을 따로 막아야 한다.
 - `profile_channels: public read` 도 `using (true)` 다(지금 0행). 회원의 SNS 주소·팔로워 수를 누구에게까지 보일지 정해야 한다.
 

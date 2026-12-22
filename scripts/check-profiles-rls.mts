@@ -1,6 +1,6 @@
 /**
- * 프로필 공개 범위 점검 — `npm run check:rls`. 임베디드 Postgres(PGlite)에 0001~0006 + seed.sql 을 적용하고
- * 익명·로그인 회원 역할로 바꿔 가며 profiles 가 어디까지 읽히는지 본다. 원격 DB 는 건드리지 않는다.
+ * 프로필 공개 범위 점검 — `npm run check:rls`. 임베디드 Postgres(PGlite)에 0001~0007 + seed.sql 을 적용하고
+ * 익명·로그인 회원·관리자 역할로 바꿔 가며 profiles 가 어디까지 읽히고 어디까지 고쳐지는지 본다. 원격 DB 는 건드리지 않는다.
  * auth.uid() 는 세션 설정값(app.uid)을 읽는 흉내로 바꾼다.
  */
 import { PGlite } from "@electric-sql/pglite";
@@ -10,7 +10,7 @@ const db = new PGlite();
 await db.exec(`create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
   create role anon; create role authenticated;`);
-for (const f of ["0001_init", "0002_stage1", "0003_stage2", "0004_app_model", "0005_security", "0006_profiles_public_scope"].map((n) => `migrations/${n}.sql`).concat("seed.sql")) {
+for (const f of ["0001_init", "0002_stage1", "0003_stage2", "0004_app_model", "0005_security", "0006_profiles_public_scope", "0007_profiles_self_update_guard"].map((n) => `migrations/${n}.sql`).concat("seed.sql")) {
   try { await db.exec(readFileSync(base + f, "utf8").replace(/create extension[^;]*;/g, "")); }
   catch (e: any) { console.log("FAIL", f, e.message); process.exit(1); }
 }
@@ -49,9 +49,28 @@ ok("회원: 본인 소개 수정 가능", upd.length === 1);
 const updOther = await as("authenticated", me, () => rows(`update public.profiles set intro = '점검' where id = '${other}' returning id`));
 ok("회원: 남의 행 수정 불가", updOther.length === 0);
 
+// 회원: 본인이 고칠 수 있는 항목 (0007)
+const denied = async (sql: string) => { try { await as("authenticated", me, () => rows(sql)); return false; } catch (e: any) { return /직접 바꿀 수 있는 항목/.test(e.message); } };
+const before = (await rows(`select points, trust_score, level, badges, account_status, name, masked_contact, role from public.profiles where id = '${me}'`))[0];
+ok("회원: 닉네임·지역·태그·소개·브랜드 수정 가능", (await as("authenticated", me, () => rows(`update public.profiles set nickname = '새닉', region = '성남시', tags = array['살림'], intro = '안녕하세요', brand = null where id = '${me}' returning id`))).length === 1);
+for (const [label, set] of [["포인트", "points = points + 100000"], ["생활력 점수", "trust_score = 999"], ["레벨", "level = 99"], ["배지", "badges = array['운영자 인증']"], ["계정 상태", "account_status = 'suspended'"], ["실명", "name = '다른이름'"], ["가린 연락처", "masked_contact = '010-****-9999'"], ["가입일", "created_at = now()"]] as const)
+  ok(`회원: ${label} 직접 수정 거절`, await denied(`update public.profiles set ${set} where id = '${me}'`));
+ok("회원: 허용 항목과 섞어 보내도 거절", await denied(`update public.profiles set intro = '섞기', points = 1 where id = '${me}'`));
+const after = (await rows(`select points, trust_score, level, badges, account_status, name, masked_contact, role from public.profiles where id = '${me}'`))[0];
+ok("회원: 거절 뒤 값 그대로", JSON.stringify(before) === JSON.stringify(after));
+ok("회원: 값이 같으면(변화 없음) 통과", (await as("authenticated", me, () => rows(`update public.profiles set points = points, intro = '그대로' where id = '${me}' returning id`))).length === 1);
+
+// 서버 쪽 경로는 막지 않는다: SECURITY DEFINER 함수(포인트 적립 흉내), 생활력 트리거
+await db.exec(`create function public._test_award(uid uuid) returns void language sql security definer set search_path = public as $$ update public.profiles set points = points + 10 where id = uid $$; grant execute on function public._test_award(uuid) to authenticated;`);
+await as("authenticated", me, () => rows(`select public._test_award('${me}')`));
+ok("서버: SECURITY DEFINER 함수의 포인트 적립 통과", (await rows(`select points from public.profiles where id = '${me}'`))[0].points === before.points + 10);
+await db.exec(`insert into public.trust_events (profile_id, kind, delta) select '${me}', kind, 3 from public.trust_events limit 1`);
+ok("서버: 생활력 트리거 반영 통과", (await rows(`select trust_score from public.profiles where id = '${me}'`))[0].trust_score === before.trust_score + 3);
+
 // 관리자
 await db.exec(`update public.profiles set role = 'admin' where id = '${other}'`);
 ok("관리자: 전체 읽기", (await as("authenticated", other, () => rows(`select id from public.profiles`))).length === 7);
+ok("관리자: 다른 회원 정지·포인트 조정 가능", (await as("authenticated", other, () => rows(`update public.profiles set account_status = 'suspended', points = points + 1 where id = '${me}' returning id`))).length === 1);
 
 console.log(`fails: ${fails}`);
 process.exit(fails ? 1 : 0);
