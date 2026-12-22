@@ -3,7 +3,15 @@
 앱 코드는 준비돼 있다(`apps/mobile/src/lib/auth.tsx`, `app/login.tsx`, `app/auth/callback.tsx`). 아래 계정 설정만 하면 동작한다.
 방식: **Supabase Auth 의 카카오 OAuth** — 네이티브 카카오 SDK 없이 시스템 브라우저로 로그인하므로 Expo Go 에서도 되고, 앱스토어 심사용 빌드에서도 같은 코드를 쓴다.
 
-**지금 상태 (2026-12-23):** 카카오 콘솔 설정(아래 1번)은 끝났다. 남은 것은 **2-1 하나** — Supabase 의 Kakao 제공자에 REST API 키·클라이언트 시크릿을 넣고 "Allow users without an email" 을 켜는 일(키 입력은 대표가 직접). 그 뒤 3·4 를 한다.
+**막힌 곳 (2026-12-23 확인): 카카오가 KOE205 로 로그인을 거절한다.**
+- Supabase 쪽은 정상이다 — `/auth/v1/settings` 의 `external.kakao=true`, 대시보드에서 Kakao enabled·Allow users without an email 둘 다 ON.
+- 그런데 Supabase 는 카카오로 보낼 때 범위를 항상 `account_email profile_image profile_nickname` 으로 요청한다(인증 주소의 `scope` 값으로 확인, Supabase Auth 소스 `internal/api/provider/kakao.go` 도 같음). 앱에서 범위를 빼는 방법은 없다(`scopes` 옵션은 추가만 된다).
+- 우리 카카오 앱은 비즈 앱이 아니라 `account_email` 이 "권한 없음" 이고, 카카오는 설정되지 않은 범위가 오면 "잘못된 요청 (KOE205)" 를 낸다. 로그인된 카카오 계정으로 인증 주소를 열어 직접 확인했다.
+- Supabase 공식 안내의 "이메일을 빼고 Allow users without an email 을 켜면 된다" 는 이 구성에서는 맞지 않았다. 그 스위치는 카카오가 이메일을 **돌려주지 않았을 때** 가입을 허용할 뿐, 요청 범위를 바꾸지 않는다.
+- 풀 길 두 가지(대표 결정 필요): ① 카카오 앱을 비즈 앱으로 전환해 이메일 동의항목을 **선택 동의**로 켠다(개인 개발자는 본인인증 + 카카오비즈니스 약관 동의 + 앱 아이콘 등록, 사업자는 사업자 정보 등록). 동의 화면에 이메일이 선택 항목으로 보이고 동의한 사람의 이메일은 Supabase 에 저장된다. ② Supabase 의 카카오 리다이렉트를 쓰지 않고 카카오 OIDC 로 직접 로그인한 뒤 `signInWithIdToken` 으로 넘긴다(코드 교환용 서버 함수 필요, 이메일 범위 없이 가능).
+- 이 문제가 풀릴 때까지 앱의 로그인 스위치(`EXPO_PUBLIC_AUTH_ENABLED`)는 켜지 않았고 미리보기도 재배포하지 않았다.
+
+**콘솔 설정 상태 (2026-12-23):** 카카오 콘솔 설정(아래 1번)과 Supabase 2-1 은 끝났다. 남은 것은 **2-1 하나** — Supabase 의 Kakao 제공자에 REST API 키·클라이언트 시크릿을 넣고 "Allow users without an email" 을 켜는 일(키 입력은 대표가 직접). 그 뒤 3·4 를 한다.
 - 카카오 앱: "주부테크" (앱 ID `1706801`, 회사명 "주부테크", 카테고리 라이프스타일, 비즈 앱 아님). 대표가 로그인한 플랜더 카카오 계정이 Owner.
 - 카카오 로그인 사용 설정 ON. 동의항목: 닉네임 필수, 프로필 사진 선택, 이메일은 "권한 없음"(비즈 앱 아님) 그대로.
 - 기본 REST API 키에 리다이렉트 URI `https://khepqjkblymwzuufzull.supabase.co/auth/v1/callback` 등록. 클라이언트 시크릿은 키 발급 때부터 활성화 ON 이었다.
@@ -36,7 +44,7 @@
 
 ## 2. Supabase 대시보드 (프로젝트 `jubutech`)
 
-1. **(남음 — 대표가 직접)** **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
+1. (완료 2026-12-23, 대표가 직접 입력) **Authentication → Sign In / Providers → Kakao**: Enabled ON, Client ID·Client Secret 입력 → Save.
    - **Allow users without an email** 도 ON — 이메일을 받지 않으므로 필수다. (켜지 않으면 가입이 거절된다)
 2. **Authentication → URL Configuration** (2026-12-22 완료 — 이전 값은 Site URL `http://localhost:3000`, Redirect URLs 없음):
    - Site URL: `https://jubutech-app.vercel.app`
