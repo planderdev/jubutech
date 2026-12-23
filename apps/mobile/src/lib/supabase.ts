@@ -1,4 +1,5 @@
 import "react-native-url-polyfill/auto";
+import "@/lib/crypto-polyfill";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { createClient } from "@supabase/supabase-js";

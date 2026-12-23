@@ -18,7 +18,7 @@ import { RAD, SHELL, SP, T, typo } from "@/theme";
  */
 const PURPOSES: { key: ServiceMode; title: string; description: string; icon: string }[] = [
   { key: "campaigns", title: "체험단으로 용돈 벌기", description: "제품 받고 후기 쓰면 리워드가 쌓여요", icon: "gift" },
-  { key: "finance", title: "우리 집 지원금 찾기", description: "놓치기 쉬운 지원금·혜택을 모아 봐요", icon: "landmark" },
+  { key: "finance", title: "우리 집 지원금 찾기", description: "놓치기 쉬운 지원금·혜택을 모아 봐요", icon: "wallet" },
   { key: "journal", title: "주식 매매 기록하기", description: "나의 판단을 돌아보는 매매일지", icon: "notebook-pen" },
 ];
 
@@ -60,7 +60,7 @@ export default function Onboarding() {
       <View style={{ gap: SP[8] }}>
         <Text style={typo("label1", "semibold", T.primary.normal)}>주부테크</Text>
         <Text style={typo("title1", "bold")}>어떤 일상을 시작할까요?</Text>
-        <Text style={typo("body2", "regular", T.label.alternative)}>고른 목적의 홈을 먼저 보여 드려요. 아래 탭으로 언제든 바꿀 수 있어요.</Text>
+        <Text style={typo("body2", "regular", T.label.alternative)}>고른 목적의 홈을 먼저 보여 드려요. 화면 위 서비스 이름을 눌러 언제든 바꿀 수 있어요.</Text>
       </View>
       <View style={{ gap: SP[8], marginTop: SP[32] }} accessibilityRole="radiogroup">
         {PURPOSES.map((p) => {
