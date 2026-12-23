@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { demoCampaignClosingSoon, demoCampaignState, demoVisibleCampaigns, type DemoCampaign, type DemoCampaignCategory } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { CampaignGrid, ChipRow, EmptyState, Pagination } from "@/components/campaign";
 import { SearchInput } from "@/components/form";
 import { Icon } from "@/components/icon";
 import { AppScreen, ContentSection } from "@/components/screen";
+import { SheetModal } from "@/components/sheet";
 import { Button, GroupCard, GroupSection, IconButton, TextButton } from "@/components/ui";
-import { ELEV, RAD, SP, T, typo } from "@/theme";
+import { RAD, SP, T, typo } from "@/theme";
 
 type StateFilter = "" | "open" | "soon" | "upcoming" | "closed";
 const STATES: { key: StateFilter; label: string }[] = [
@@ -95,11 +95,8 @@ export default function CampaignExplore() {
 
 /** PHP `sheetStart('campaign-filter','체험 조건을 골라주세요')` — 분류 라디오 바텀시트, 필터 해제 / 필터 적용 */
 function FilterSheet({ open, value, onChange, onClose, onReset, onApply }: { open: boolean; value: "" | DemoCampaignCategory; onChange: (v: "" | DemoCampaignCategory) => void; onClose: () => void; onReset: () => void; onApply: () => void }) {
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="닫기" />
-      <View style={[s.sheet, { paddingBottom: SP[16] + insets.bottom }]}>
+    <SheetModal open={open} onClose={onClose}>
         <View style={s.sheetHeader}>
           <Text style={typo("heading2", "bold")}>체험 조건을 골라주세요</Text>
           <IconButton name="x" label="닫기" onPress={onClose} />
@@ -118,8 +115,7 @@ function FilterSheet({ open, value, onChange, onClose, onReset, onApply }: { ope
           <Button label="필터 해제" variant="neutral" onPress={onReset} style={{ flex: 1 }} />
           <Button label="필터 적용" onPress={onApply} style={{ flex: 1.4 }} />
         </View>
-      </View>
-    </Modal>
+    </SheetModal>
   );
 }
 
@@ -128,8 +124,6 @@ const s = StyleSheet.create({
   filterButton: { paddingHorizontal: 0 },
   gridWrap: { paddingVertical: SP[16] },
   srOnly: { position: "absolute", width: 1, height: 1, opacity: 0 },
-  backdrop: { flex: 1, backgroundColor: T.material.dimmer },
-  sheet: { backgroundColor: T.background.normalNormal, borderTopLeftRadius: RAD.xl, borderTopRightRadius: RAD.xl, paddingTop: SP[8], ...ELEV.large },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: SP[24], paddingRight: SP[8], minHeight: SP[56], marginBottom: SP[8] },
   choice: { flexDirection: "row", alignItems: "center", gap: SP[16], marginHorizontal: SP[16], paddingHorizontal: SP[16], minHeight: SP[56], borderRadius: RAD.lg, borderWidth: 1, borderColor: "transparent" },
   choiceActive: { backgroundColor: T.primary.soft, borderColor: T.primary.normal },

@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { checkReview, demoReview, isSafeUrl, missionWithDefaults, reviewCharCount, reviewCheckSummary, type LinkStatus, type ReviewCheck } from "@jubutech/shared";
 import { ChipRow, EmptyState } from "@/components/campaign";
 import { BottomCta, Field, InfoBox } from "@/components/form";
 import { CheckResultList, MissionChecklist, PhotoStepper } from "@/components/review";
 import { AppScreen, ContentSection } from "@/components/screen";
+import { SheetModal } from "@/components/sheet";
 import { Button, GroupCard, GroupSection, IconButton } from "@/components/ui";
 import { AiAssist } from "@/components/ai-assist";
 import { useDemo } from "@/lib/demo-store";
 import { useContent } from "@/lib/content";
-import { ELEV, RAD, SP, T, typo } from "@/theme";
+import { SP, T, typo } from "@/theme";
 
 type Mode = "link" | "write";
 const MODES: { key: Mode; label: string }[] = [
@@ -178,25 +178,24 @@ async function probeLink(url: string): Promise<LinkStatus> {
 
 /** 자동 검사 결과 바텀시트 — "사진 2장 더 필요해요" 식 안내, 수정 / 그대로 제출 */
 function ResultSheet({ check, onClose, onSubmitAnyway }: { check: ReviewCheck | null; onClose: () => void; onSubmitAnyway: () => void }) {
-  const insets = useSafeAreaInsets();
+  // 닫히는 동안에도 내용이 남아 있도록 마지막 결과를 쥐고 있는다
+  const [shown, setShown] = useState(check);
+  if (check && check !== shown) setShown(check);
   return (
-    <Modal visible={!!check} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="닫기" />
-      <View style={[s.sheet, { paddingBottom: SP[16] + insets.bottom }]}>
+    <SheetModal open={!!check} onClose={onClose}>
         <View style={s.sheetHeader}>
           <Text style={typo("heading2", "bold")}>아직 미션 기준에 못 미쳐요</Text>
           <IconButton name="x" label="닫기" onPress={onClose} />
         </View>
         <View style={{ paddingHorizontal: SP[24], gap: SP[16] }}>
-          {check ? <CheckResultList check={check} /> : null}
+          {shown ? <CheckResultList check={shown} /> : null}
           <Text style={typo("label2", "regular", T.label.alternative)}>그대로 제출하면 운영팀이 직접 확인한 뒤 보완을 요청할 수 있어요.</Text>
         </View>
         <View style={s.sheetButtons}>
           <Button label="그대로 제출" variant="neutral" onPress={onSubmitAnyway} style={{ flex: 1 }} />
           <Button label="수정하기" onPress={onClose} style={{ flex: 1.4 }} />
         </View>
-      </View>
-    </Modal>
+    </SheetModal>
   );
 }
 
@@ -204,8 +203,6 @@ const s = StyleSheet.create({
   title: { marginVertical: SP[16], gap: SP[8] },
   card: { padding: SP[16], gap: SP[16] },
   form: { gap: SP[16], marginTop: SP[8] },
-  backdrop: { flex: 1, backgroundColor: T.material.dimmer },
-  sheet: { backgroundColor: T.background.normalNormal, borderTopLeftRadius: RAD.xl, borderTopRightRadius: RAD.xl, paddingTop: SP[8], ...ELEV.large },
   sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingLeft: SP[24], paddingRight: SP[8], minHeight: SP[56], marginBottom: SP[8] },
   sheetButtons: { flexDirection: "row", gap: SP[8], paddingHorizontal: SP[16], paddingTop: SP[24] },
 });
