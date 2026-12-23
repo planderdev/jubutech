@@ -93,6 +93,18 @@
 
 데모 회원 정리(운영 데이터가 쌓이기 전에): `delete from auth.users where email like '%@jubutech.invalid';` — 프로필과 그 회원의 글·캠페인이 함께 지워진다.
 
+### 관리자 「실서비스 운영」 (2026-12-23, 코드 완료 · 로그인 전 화면까지 확인)
+
+회원 앱이 실제 DB 에 쓰기 시작하면 운영자도 같은 DB 를 봐야 한다. 예전 `/admin7/*` 화면은 브라우저 안 데모 데이터라 실제 회원에게 닿지 않는다.
+
+- 위치: `/admin7/live` (요약 · 응모 선정 · 후기 검수 · 캠페인 공개/모집 · 커뮤니티 검토 · 문의 답변 · 회원 정지). 코드: `apps/web/src/lib/admin-live.ts`, `components/admin/live.tsx`, `app/admin7/live/*`.
+- 문은 두 겹: ① 접속 키(미들웨어, 기존) ② 관리자 계정 로그인(카카오 + `profiles.role = admin`). 데이터를 여는 것은 ②이고 DB 의 RLS("… admin all")가 판단한다. 서비스 키는 쓰지 않는다.
+- 후기 결과는 `decide_review()` 로만 확정(리워드·알림 한 번에). 선정·미선정은 `applications` 수정 → 트리거가 알림을 보낸다.
+- 켜는 법: `NEXT_PUBLIC_SUPABASE_URL` · `NEXT_PUBLIC_SUPABASE_ANON_KEY` · `NEXT_PUBLIC_ADMIN_LIVE=1`. 켜지면 예전 화면 위에 "검토용 데모 데이터" 안내가 붙는다.
+- 아직 필요한 것(대표 확인): Supabase Redirect URLs 에 `<관리자 주소>/admin7/live` 등록, 운영자 계정에 admin 권한 부여(SQL), 운영 사이트 환경 변수·재배포.
+- 확인한 것: 타입 점검, 로컬에서 접속 키 → 로그인 안내 화면, 예전 화면의 데모 안내. 확인 못 한 것: 관리자 로그인 이후의 목록·저장(관리자 계정이 아직 없다).
+- 아직 없는 화면: 캠페인 등록·수정, 공지·정보 글, 포인트 수동 지급, 운영 규칙(app_settings).
+
 ## 0. 지금 준비된 것
 
 | 항목 | 위치 | 확인 방법 |

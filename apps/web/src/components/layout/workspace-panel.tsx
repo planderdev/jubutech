@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./logo";
 import { LineIcon, type LineIconName } from "@/components/ui/line-icon";
+import { adminLiveEnabled } from "@/lib/admin-live";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,8 @@ export function WorkspacePanel({ kind }: { kind: "advertiser" | "admin" }) {
     { href: "/admin7/settings", label: "운영 설정", icon: "bulb" },
     { href: "/admin7/logs", label: "운영 로그", icon: "list" },
   ];
-  const menu = kind === "admin" ? ADMIN : ADVERTISER;
+  // 실제 DB 에 닿는 화면은 「실서비스 운영」 하나다. 아래 나머지는 브라우저 안 데모 데이터
+  const menu = kind === "admin" ? (adminLiveEnabled ? [{ href: "/admin7/live", label: "실서비스 운영", icon: "check" } as MenuItem, ...ADMIN] : ADMIN) : ADVERTISER;
   return (
     <aside className="discovery-panel" aria-label={kind === "admin" ? "관리자 센터 메뉴" : "광고주 센터 메뉴"}>
       <Logo size="md" />
