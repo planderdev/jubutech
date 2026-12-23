@@ -6,7 +6,7 @@ import { Field } from "@/components/form";
 import { Icon } from "@/components/icon";
 import { KakaoButton } from "@/components/kakao-button";
 import { LegalLinks } from "@/components/legal";
-import { Button, TextButton } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useDemo } from "@/lib/demo-store";
 import { DEFAULT_SERVICE, SERVICES, saveLastService, saveOnboarded, type ServiceMode } from "@/lib/service";
@@ -46,7 +46,7 @@ export default function Onboarding() {
     saveLastService(key);
     router.replace(`/${key}` as Href);
   };
-  /** 카카오로 시작 — 목적을 저장한 뒤 로그인 화면으로. 키가 없으면 로그인 화면이 데모 안내를 띄운다 */
+  /** 카카오로 시작하기 — 목적을 저장한 뒤 로그인 화면으로 */
   const startWithKakao = async () => {
     if (code.trim() && !used && !(await applyCode())) return;
     const key = choice ?? DEFAULT_SERVICE;
@@ -94,10 +94,12 @@ export default function Onboarding() {
       </View>
       <View style={{ flex: 1, minHeight: SP[24] }} />
       <View style={{ gap: SP[8] }}>
-        {auth.status !== "signed-in" ? <KakaoButton label="카카오로 시작" onPress={startWithKakao} /> : null}
-        <Button label={choice ? `${SERVICES.find((x) => x.key === choice)?.shortLabel} 홈으로 시작` : "로그인 없이 시작하기"} variant={auth.status === "signed-in" ? "primary" : "neutral"} full onPress={() => start(choice ?? DEFAULT_SERVICE)} />
-        <TextButton label="건너뛰기 · 체험단 홈으로" icon={null} onPress={() => start(DEFAULT_SERVICE)} style={{ alignSelf: "center" }} />
-        <Text style={[typo("caption1", "regular", T.label.assistive), { textAlign: "center" }]}>{auth.status === "demo" ? "검토용 데모 · 로그인 키 등록 전에는 서연맘 계정으로 봅니다" : "로그인하면 응모·후기·지갑이 내 계정에 저장돼요"}</Text>
+        {/* 시작은 카카오 로그인 하나만(2026-12-23 대표 지시). 이미 로그인한 회원에게만 홈으로 가는 버튼을 보여 준다 */}
+        {auth.status === "signed-in" ? (
+          <Button label={`${SERVICES.find((x) => x.key === (choice ?? DEFAULT_SERVICE))?.shortLabel} 홈으로 시작`} variant="primary" full onPress={() => start(choice ?? DEFAULT_SERVICE)} />
+        ) : (
+          <KakaoButton label="카카오로 시작하기" onPress={startWithKakao} />
+        )}
         <LegalLinks />
       </View>
     </ScrollView>
