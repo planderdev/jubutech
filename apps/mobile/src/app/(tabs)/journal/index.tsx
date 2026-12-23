@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { addDays, daysInMonth, journalMonthStats, journalToday, journalWeek, parseDate } from "@jubutech/shared";
-import { MoneyCards } from "@/components/money-cards";
 import { EmptyState } from "@/components/campaign";
 import { Field } from "@/components/form";
 import { Icon } from "@/components/icon";
@@ -44,8 +43,7 @@ export default function JournalHome() {
   };
 
   return (
-    <AppScreen segments="journal">
-      <MoneyCards />
+    <AppScreen>
       <GroupSection>
         <GroupCard style={s.summary}>
           <View style={s.monthRow}>

@@ -65,7 +65,6 @@ export default function Onboarding() {
       <View style={{ gap: SP[8], marginTop: SP[32] }} accessibilityRole="radiogroup">
         {PURPOSES.map((p) => {
           const active = p.key === choice;
-          const meta = SERVICES.find((x) => x.key === p.key);
           return (
             <Pressable key={p.key} onPress={() => setChoice(p.key)} accessibilityRole="radio" accessibilityState={{ selected: active }} style={({ pressed }) => [s.choice, active && s.choiceActive, pressed && !active && { backgroundColor: T.fill.alternative }]}>
               <View style={[s.choiceIcon, active && { backgroundColor: T.background.normalNormal }]}>
@@ -73,7 +72,7 @@ export default function Onboarding() {
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={typo("body1", "semibold", active ? T.primary.heavy : T.label.normal)}>{p.title}</Text>
-                <Text style={typo("label2", "regular", T.label.alternative)}>{p.description} · {meta?.shortLabel} 탭</Text>
+                <Text style={typo("label2", "regular", T.label.alternative)}>{p.description}</Text>
               </View>
               {active ? <Icon name="circle-check" size={22} color={T.primary.normal} /> : <Icon name="chevron-right" size={20} color={T.label.assistive} />}
             </Pressable>

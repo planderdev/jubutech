@@ -17,7 +17,7 @@ src/app/
   onboarding.tsx           1-4 온보딩 "어떤 일상을 시작할까요?" — 목적 하나 → 기본 서비스 저장(미선택 시 체험단), 카카오로 시작, 초대 코드 입력(?code= 미리 채움)
   login.tsx                로그인(모달) — 카카오 버튼 + 키 등록 전 데모 둘러보기. `next` 로 복귀
   auth/callback.tsx        OAuth 콜백 딥링크(jubutech://auth/callback) 처리
-  (tabs)/_layout.tsx       하단 5탭 (B안): campaigns(체험단) · finance(지원금) · journal(주식) · community · my
+  (tabs)/_layout.tsx       하단 탭 — 세 서비스의 탭 화면 + community + my 를 등록, 탭바는 지금 서비스의 4개만 그린다
   (tabs)/campaigns/        체험단 Stack: index(홈) · explore(탐색) · applications(내 응모) ← PHP /campaigns, /campaigns/explore, /applications
   (tabs)/finance/          지원금 Stack: index(홈) · categories(정보)                       ← PHP /finance, /finance/categories
   (tabs)/journal/          주식 Stack: index(월 지표·목표·주간 달력) · entries(검색·필터) · analysis(월간 분석)         ← PHP /journal, /journal/entries, /journal/analysis
@@ -39,11 +39,10 @@ src/app/
   notices.tsx · contact.tsx · about.tsx  공지사항 · 문의 · 서비스 소개
   my-posts.tsx             내가 쓴 글 ← PHP /mypage/posts
   invite.tsx               2-3 친구 초대 — 내 코드(회원당 하나, 결정적 생성)·복사·공유 시트, 보너스 안내(`invite.bonus`), 초대한 친구 목록
-src/lib/service.ts         SERVICES(서비스 이름·상단 세그먼트 = PHP $navs 에서 마이·커뮤니티 제외), ROOT_TABS(하단 5탭), useService(), 마지막 서비스·온보딩 저장
+src/lib/service.ts         SERVICES(서비스 이름·탭), serviceNav(서비스별 하단 4탭 = PHP $navs), useServiceMode()/setServiceMode(), 마지막 서비스·온보딩 저장
 src/components/
-  app-header.tsx           .top-nav--app — 제목(서비스 이름 또는 heading)·검색·알림. B안이라 서비스 드롭다운(▾)은 없음
-  service-stack.tsx        서비스 탭 안의 Stack(홈·하위 화면)
-  service-segments.tsx     서비스 상단 세그먼트(.chip) — PHP 서비스별 하단 탭이 옮겨 온 자리. replace 로 전환
+  app-header.tsx           .top-nav--app — 서비스 전환 버튼(서비스 이름 ▾)·검색·알림
+  mode-sheet.tsx           서비스 전환 시트("어떤 일상을 시작할까요?") — PHP mode-sheet
   floating-tab-bar.tsx     .bottom-nav--floating — 떠 있는 알약형 하단 탭 (루트 5탭)
   community.tsx            PostRow(.community-feed)
   sheet.tsx                BottomSheet · ActionSheet (PHP sheetStart·contentActionsSheet)
@@ -70,7 +69,7 @@ assets/images/campaigns/   PHP campaign-cp1-0*.webp 를 720px 로 줄인 것 —
 
 구현된 화면 (2026-11-05): 커뮤니티(`/community*`), 지원금 정보(`/finance/categories`, `/article/[id]`, `/saved`), 주식 일지(`/journal*`, `/journal-entry/*`), 온보딩(`/onboarding`), 재테크 홈(`/finance`), 체험단 홈·탐색·내 응모(`/campaigns*`), 체험단 상세·응모·응모 내역·후기 제출(`/campaign/[id]*`, `/application/[id]`, `/application/[id]/review`), 마이(`/my`)·나의 지갑(`/wallet`).
 
-탭 구조 메모(W6, B안): PHP 데모는 상단 드롭다운으로 서비스를 바꾸고 서비스마다 하단 4탭이지만, 앱은 하단 5탭 고정 + 서비스 상단 세그먼트다(대표님 결정, 팀장과 공유 필요). 서비스 탭을 다시 누르면 마지막 세그먼트가 유지된다(중첩 Stack).
+탭 구조 메모(2026-12-23): PHP 데모와 같다 — 상단 제목 버튼(▾)으로 서비스를 바꾸고 서비스마다 하단 4탭(재테크: 홈·정보·커뮤니티·마이 / 주식: 요약·일지·분석·마이 / 체험단: 홈·탐색·내 응모·마이). W6 의 하단 5탭 고정 + 상단 세그먼트(B안)는 대표 지시로 되돌렸다. 홈의 데모에 없는 카드(맞춤 지원금·돈 되는 일 카드)도 뺐고, 맞춤 지원금 설정은 마이 > 나의 활동에서 연다.
 
 2단계 메모(2026-11-05): 계획은 `docs/PLAN-stage2-2026-11-05.md`. 규칙은 `useRules()`(코드 기본값 + 덮어쓰기)로 읽는다. 개발 빌드 설정 화면에 생활력 노출·AI 교정·추천 링크 검토 스위치가 있다. 운영 도구 판단은 shared `moderation.ts`, 알림 객체는 `notifications.ts`, AI 어댑터는 `ai-review.ts`(스텁), 푸시 자리는 `lib/push.ts`. 스키마 초안은 `supabase/migrations/0003_stage2.sql`(미적용).
 

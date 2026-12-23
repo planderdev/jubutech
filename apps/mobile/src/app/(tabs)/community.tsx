@@ -25,7 +25,7 @@ export default function Community() {
 
   return (
     <View style={{ flex: 1 }}>
-      <AppScreen heading="커뮤니티">
+      <AppScreen>
         <ContentSection><PageTitle title="함께 나누는 이야기" /></ContentSection>
         <ChipRow items={TOPICS} value={topic} onChange={(k) => { setTopic(k); setPage(1); }} />
         <ContentSection>
@@ -44,5 +44,5 @@ export default function Community() {
 }
 
 const s = StyleSheet.create({
-  write: { position: "absolute", alignSelf: "center", bottom: SP[80] + SP[32], flexDirection: "row", alignItems: "center", gap: SP[8], minHeight: CTRL.xl, paddingHorizontal: SP[24], borderRadius: RAD.full, backgroundColor: T.primary.normal, ...ELEV.large, marginHorizontal: SHELL.gutter },
+  write: { position: "absolute", right: 0, bottom: SP[80] + SP[32], flexDirection: "row", alignItems: "center", gap: SP[8], minHeight: CTRL.xl, paddingHorizontal: SP[24], borderRadius: RAD.full, backgroundColor: T.primary.normal, ...ELEV.large, marginHorizontal: SHELL.gutter },
 });

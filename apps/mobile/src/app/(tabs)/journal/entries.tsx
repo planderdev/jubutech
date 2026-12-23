@@ -40,7 +40,7 @@ export default function JournalEntries() {
   const clear = () => { setQ(""); setDate(""); setSide(""); setPage(1); setSheet(false); };
 
   return (
-    <AppScreen segments="journal">
+    <AppScreen>
       <ContentSection><PageTitle title="나의 투자 기록" sub="숫자 뒤에 있는 생각을 돌아봐요." /></ContentSection>
       <ContentSection style={s.between}>
         <Text style={[typo("label2", "regular", T.label.alternative), { flex: 1 }]}>{date || "모든 날짜"} · {side === "buy" ? "매수" : side === "sell" ? "매도" : "전체 거래"}{q ? ` · “${q}”` : ""}</Text>

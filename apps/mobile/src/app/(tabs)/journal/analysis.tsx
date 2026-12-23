@@ -24,7 +24,7 @@ export default function JournalAnalysis() {
   const stats = journalMonthStats(journals.filter((j) => j.memberId === member.id), month);
   const [y, m] = month.split("-").map(Number);
   return (
-    <AppScreen segments="journal">
+    <AppScreen>
       <ContentSection><PageTitle title="월간 기록 분석" sub="최종 저장한 일지만 집계해요. 임시 저장은 제외해요." /></ContentSection>
       <GroupSection>
         <GroupCard>

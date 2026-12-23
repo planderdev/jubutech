@@ -10,7 +10,7 @@ import { appConfigured } from "@/lib/supabase";
 import { SP, T, typo } from "@/theme";
 
 /**
- * 루트 스택. `(tabs)` 가 하단 5탭(B안: 체험단·지원금·주식·커뮤니티·마이)이고 그 안에서 `/campaigns`·`/finance`·`/journal` 이 서비스 Stack 이다.
+ * 루트 스택. `(tabs)` 가 하단 탭(PHP 데모와 같이 지금 서비스의 4개만 보인다)이고 서비스는 상단 제목 버튼으로 바꾼다.
  * 상세 화면(`/campaign/[id]`, `/campaign/[id]/apply`, `/application/[id]`, `/wallet`, `/legal/[doc]`)은 이 스택 위에 쌓인다(탭바 없음, PHP 상세 페이지와 같음).
  * Pretendard 는 app.json 의 expo-font 플러그인으로 네이티브 번들.
  */

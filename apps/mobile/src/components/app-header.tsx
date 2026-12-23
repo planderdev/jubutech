@@ -1,14 +1,17 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/components/icon";
+import { ModeSheet } from "@/components/mode-sheet";
 import { IconButton } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
 import { useService } from "@/lib/service";
 import { CTRL, RAD, SHELL, SP, T, typo } from "@/theme";
 
 /**
- * `.app-header > .top-nav--app` — 왼쪽 제목(서비스 이름 또는 `heading`), 오른쪽 검색·알림.
- * B안에서는 서비스를 하단 탭으로 고르므로 PHP 의 드롭다운(`.top-nav__mode`)은 뺐다.
+ * `.app-header > .top-nav--app` — 왼쪽 서비스 전환 버튼(`.top-nav__mode`: 서비스 이름 + 아래 화살표), 오른쪽 검색·알림.
+ * 버튼을 누르면 서비스 전환 시트(`ModeSheet`)가 열린다. `heading` 을 주면 전환 버튼 대신 그 제목만 보여 준다.
  * 상세 화면(뒤로가기 + 가운데 제목)은 `title`·`onBack` 을 주면 된다.
  */
 export function AppHeader({ title, heading, onBack, right, scrolled }: { title?: string; heading?: string; onBack?: () => void; right?: React.ReactNode; scrolled?: boolean }) {
@@ -20,6 +23,7 @@ export function AppHeader({ title, heading, onBack, right, scrolled }: { title?:
   // 헤더 검색은 그 서비스의 검색 화면으로 (커뮤니티·마이 탭은 체험단 탐색)
   const searchHref = service.key === "finance" ? "/finance/categories" : service.key === "journal" ? "/journal/entries" : "/campaigns/explore";
   const name = heading ?? service.name;
+  const [modeOpen, setModeOpen] = useState(false);
 
   return (
     <View style={[s.header, { paddingTop: insets.top }, scrolled && s.headerScrolled]}>
@@ -31,7 +35,14 @@ export function AppHeader({ title, heading, onBack, right, scrolled }: { title?:
         </View>
       ) : (
         <View style={[s.bar, { paddingLeft: SHELL.gutter }]}>
-          <Text style={[typo("heading2", "bold"), { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{name}</Text>
+          {heading ? (
+            <Text style={[typo("heading2", "bold"), { flexShrink: 1 }]} numberOfLines={1} accessibilityRole="header">{name}</Text>
+          ) : (
+            <Pressable onPress={() => setModeOpen(true)} accessibilityRole="button" accessibilityLabel={`${name}, 서비스 바꾸기`} style={({ pressed }) => [s.mode, pressed && { opacity: 0.61 }]}>
+              <Text style={[typo("heading2", "bold"), { flexShrink: 1 }]} numberOfLines={1}>{name}</Text>
+              <Icon name="chevron-down" size={24} color={T.label.normal} />
+            </Pressable>
+          )}
           <View style={s.actions}>
             <IconButton name="search" label={`${name} 검색`} onPress={() => router.push(searchHref as Href)} />
             <View>
@@ -41,6 +52,7 @@ export function AppHeader({ title, heading, onBack, right, scrolled }: { title?:
           </View>
         </View>
       )}
+      {onBack || heading ? null : <ModeSheet open={modeOpen} current={service.key} onClose={() => setModeOpen(false)} />}
     </View>
   );
 }
@@ -50,6 +62,7 @@ const s = StyleSheet.create({
   headerScrolled: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: T.line.solidNormal },
   bar: { height: SHELL.headerHeight, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: SHELL.gutter - SP[8] },
   title: { flex: 1, textAlign: "center" },
+  mode: { flexDirection: "row", alignItems: "center", gap: SP[8], minHeight: CTRL.lg, flexShrink: 1 },
   actions: { flexDirection: "row", alignItems: "center", gap: SP[8] },
   dot: { position: "absolute", right: 12, top: SP[8], width: 4, height: 4, borderRadius: RAD.full, backgroundColor: T.primary.normal },
 });

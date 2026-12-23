@@ -2,7 +2,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/components/icon";
-import type { ServiceTab } from "@/lib/service";
+import { serviceNav, useServiceMode } from "@/lib/service";
 import { ELEV, RAD, SHELL, SP, T, typo } from "@/theme";
 
 type TabBarRenderer = NonNullable<React.ComponentProps<typeof Tabs>["tabBar"]>;
@@ -12,15 +12,18 @@ type TabBarProps = Parameters<TabBarRenderer>[0];
  * `.app-nav-frame > .bottom-nav--floating` — 화면 하단에 떠 있는 알약형 탭바.
  * 높이 80 · 안쪽 8 · 테두리 line-normal-neutral · 반투명 흰 배경 · elevation large.
  * 활성 탭은 `fill-normal` 배경과 label-normal 글자색.
+ * 칸은 지금 서비스의 4개(PHP `$navs[$mode]`) — 등록된 화면 가운데 그 서비스 것만 그린다.
  */
-export function FloatingTabBar({ state, descriptors, navigation, tabs }: TabBarProps & { tabs: ServiceTab[] }) {
+export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const items = serviceNav(useServiceMode());
   return (
     <View pointerEvents="box-none" style={[s.frame, { bottom: insets.bottom + SHELL.navBottomGap }]}>
       <View style={s.nav} accessibilityRole="tablist">
-        {state.routes.map((route, index) => {
-          const tab = tabs.find((t) => t.name === route.name);
-          if (!tab) return null;
+        {items.map((tab) => {
+          const index = state.routes.findIndex((r) => r.name === tab.route);
+          const route = state.routes[index];
+          if (!route) return null;
           const focused = state.index === index;
           const { options } = descriptors[route.key];
           const onPress = () => {

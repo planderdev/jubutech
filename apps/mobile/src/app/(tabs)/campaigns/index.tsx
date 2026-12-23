@@ -1,13 +1,10 @@
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { useRouter, type Href } from "expo-router";
-import { DEMO_SETTINGS, demoCampaignState, demoVisibleBanners, demoVisibleCampaigns } from "@jubutech/shared";
+import { demoCampaignState, demoVisibleBanners, demoVisibleCampaigns } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { BannerSlider } from "@/components/banner-slider";
-import { MoneyCards } from "@/components/money-cards";
 import { CampaignGrid, CampaignShortcuts } from "@/components/campaign";
-import { HomeContext } from "@/components/finance";
-import { useDemo } from "@/lib/demo-store";
 import { authEnabled } from "@/lib/supabase";
 import { SearchInput } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
@@ -21,20 +18,15 @@ import { SP, T, typo } from "@/theme";
 export default function CampaignHome() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const { member: me } = useDemo();
   const { campaigns } = useContent();
   const open = demoVisibleCampaigns(campaigns).filter((c) => demoCampaignState(c) === "open");
   const explore = (params: Record<string, string>) => router.push({ pathname: "/campaigns/explore", params } as Href);
 
   return (
-    <AppScreen segments="campaigns">
-      <ContentSection>
-        <HomeContext name={me.nickname} message={DEMO_SETTINGS.campaignsIntro.replace("\n", " ")} />
+    <AppScreen>
+      <ContentSection style={s.search}>
         <SearchInput value={q} onChangeText={setQ} onSubmit={() => explore({ q })} placeholder="어떤 체험을 찾으세요?" label="체험단 검색" />
       </ContentSection>
-
-      <MoneyCards />
-
 
       <BannerSlider banners={demoVisibleBanners("campaigns")} onPress={() => explore({})} />
 
@@ -60,4 +52,4 @@ export default function CampaignHome() {
   );
 }
 
-const s = StyleSheet.create({ gridWrap: { paddingBottom: SP[16] }, caption: { marginVertical: SP[24] } });
+const s = StyleSheet.create({ search: { paddingTop: SP[8], paddingBottom: SP[8] }, gridWrap: { paddingBottom: SP[16] }, caption: { marginVertical: SP[24] } });

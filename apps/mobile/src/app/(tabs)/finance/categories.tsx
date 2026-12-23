@@ -52,7 +52,7 @@ export default function FinanceList() {
   const reset = () => { setQ(""); setQuery(""); setCategory(""); setPage(1); };
 
   return (
-    <AppScreen segments="finance">
+    <AppScreen>
       <ContentSection style={{ paddingTop: SP[16], paddingBottom: SP[8] }}>
         <SearchInput value={q} onChangeText={setQ} onSubmit={() => { setQuery(q); setPage(1); }} placeholder="정보 검색" label="정보 검색" />
       </ContentSection>

@@ -15,7 +15,7 @@ import { RAD, SP, T, typo } from "@/theme";
 /**
  * 마이 — PHP `myPage()` (`/mypage?mode=…`) 그대로:
  * 프로필 카드 → (PHP 포인트 패널 자리에) 1-3 지갑 카드 → 나의 활동 → 주부테크와 함께 → 캡션.
- * B안에서는 루트 `마이` 탭 하나가 이 화면을 쓴다. `mode` 는 나의 활동 첫 두 줄 순서(PHP 와 같음)만 바꾼다.
+ * 세 서비스의 `마이` 탭이 이 화면 하나를 쓴다. `mode`(지금 서비스)는 나의 활동 첫 두 줄 순서(PHP 와 같음)만 바꾼다.
  */
 export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
   const router = useRouter();
@@ -25,7 +25,7 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
   // 이름은 저장소의 회원(로그인 회원의 프로필, 데모 빌드는 서연맘)에서. 로그인 전(손님)은 이름 없이 인사만
   const guest = member.id === "guest";
   const nickname = guest ? "" : member.nickname || auth.user?.nickname || "주부";
-  const { inviteCodes, posts, journals: myJournals, reset, rules } = useDemo();
+  const { inviteCodes, posts, journals: myJournals, reset, rules, subsidyProfile } = useDemo();
   const invited = inviteCodes.find((c) => c.ownerId === member.id)?.uses.length ?? 0;
   const version = Constants.expoConfig?.version ?? "0.1.0";
   // 심사 요건(Apple 5.1.1(v)·Google): 앱 안에서 계정 삭제를 시작할 수 있어야 한다. 로그인 전엔 기기의 둘러보기 기록만 지운다
@@ -41,7 +41,7 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
   const first = mode === "journal" ? [journals, applications] : [applications, journals];
 
   return (
-    <AppScreen heading="마이">
+    <AppScreen>
       <GroupSection>
         <GroupCard style={s.profile}>
           <View style={s.avatar} accessibilityRole="image" accessibilityLabel={guest ? "프로필" : `${nickname} 아바타`}>
@@ -73,6 +73,7 @@ export function MyPage({ mode = "campaigns" }: { mode?: ServiceMode }) {
           <ListHeader title="나의 활동" />
           {first.map((it) => <MenuRow key={it.title} icon={it.icon} title={it.title} sub={it.sub} onPress={it.onPress} />)}
           <MenuRow icon="bookmark" title="저장한 정보" sub={`${saved.length}개`} subAccent={false} onPress={() => router.push("/saved" as Href)} />
+          <MenuRow icon="landmark" title="내 조건에 맞는 지원금" sub={subsidyProfile.answered ? "조건 바꾸기" : "맞춤 설정"} subAccent={false} onPress={() => router.push("/subsidy-profile" as Href)} />
           <MenuRow icon="clipboard-check" title="진행 중인 미션" sub={`${mine.filter((a) => a.selectionStatus === "selected").length}건`} onPress={() => router.push("/campaigns/applications" as Href)} />
           <MenuRow icon="messages-square" title="내가 쓴 글" sub={`${myPosts(posts, member.id).length}건`} subAccent={false} onPress={() => router.push("/my-posts" as Href)} last />
         </GroupCard>
