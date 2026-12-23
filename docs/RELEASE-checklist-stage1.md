@@ -58,3 +58,11 @@
 2. 웹 배포 도메인 확정 → 콘솔 "개인정보처리방침 URL" = `https://<도메인>/legal/privacy`
 3. 가입 1,000P·세금 처리 결정 → 문구 교체
 4. EAS 빌드 → 스토어 규격 스크린샷 → `STORE_LISTING` 붙여 넣기 → 제출
+
+### Apple 로그인 (2026-12-23, 코드 완료 · 기기 미검증)
+
+App Store 심사 지침 4.8 — 카카오 로그인이 있으면 Apple 로그인도 있어야 한다. iOS 에서만 버튼이 보인다(`expo-apple-authentication`, `auth.signInWithApple`). 이름·이메일은 요청하지 않는다.
+
+- 남은 계정 작업(클라이언트 Apple 계정·Supabase): App ID `com.jubutech.app` 에 Sign in with Apple 기능 켜기 → Supabase Auth 의 Apple 제공자 켜고 Client IDs 에 `com.jubutech.app` 등록(네이티브 방식이라 비밀 키는 필요 없다).
+- 검증은 iOS 빌드(EAS)가 나온 뒤 실제 기기에서만 가능하다. Expo Go 에서는 번들 ID 가 달라 Supabase 로그인까지는 되지 않는다.
+- 남은 서버 작업: 계정 삭제 시 Apple 토큰 해지(Apple 요건) — `delete_my_account` 는 아직 DB 행만 지운다.

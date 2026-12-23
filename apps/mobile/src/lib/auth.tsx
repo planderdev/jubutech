@@ -1,12 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import type { Session } from "@supabase/supabase-js";
 import { supabase, authEnabled } from "@/lib/supabase";
 
 /**
- * 모바일 로그인 — Supabase Auth + 카카오(OAuth). 네이티브 카카오 SDK 없이 브라우저 창으로 로그인하므로 Expo Go 에서도 된다.
+ * 모바일 로그인 — Supabase Auth + 카카오(OAuth) · iOS 는 Apple 로그인도(심사 지침 4.8). 네이티브 카카오 SDK 없이 브라우저 창으로 로그인하므로 Expo Go 에서도 된다.
  * 흐름: signInWithOAuth(kakao, redirectTo=앱 딥링크, PKCE) → 시스템 브라우저 → 카카오 동의 → Supabase 콜백 → 앱 딥링크(?code=) → exchangeCodeForSession.
  * 가입과 동시에 `profiles` 행은 DB 트리거(handle_new_user)가 만든다. 웹(Auth.js)과 계정 통합은 W8 에서.
  * 키가 없으면(`authEnabled=false`) 데모 모드: 로그인 없이 서연맘으로 둘러본다.
@@ -29,6 +31,13 @@ interface AuthState {
   session: Session | null;
   /** 카카오 로그인 — 성공·취소·오류를 돌려준다. 데모 모드면 `{ ok: false, reason: "disabled" }` */
   signInWithKakao: () => Promise<{ ok: true } | { ok: false; reason: "disabled" | "cancelled" | "error"; message?: string }>;
+  /**
+   * Apple 로 로그인 — iOS 전용(App Store 심사 지침 4.8: 다른 소셜 로그인이 있으면 Apple 로그인도 있어야 한다).
+   * 이름·이메일은 요청하지 않는다(식별자만). Supabase 에 Apple 제공자가 켜져 있어야 한다(Client ID = 앱 번들 ID).
+   */
+  signInWithApple: () => Promise<{ ok: true } | { ok: false; reason: "disabled" | "cancelled" | "error"; message?: string }>;
+  /** 이 기기에서 Apple 로그인 버튼을 보여 줄지 (iOS 13+ 이고 로그인이 켜져 있을 때) */
+  appleAvailable: boolean;
   signOut: () => Promise<void>;
   /** 계정 삭제(Apple 5.1.1·Google 요건). 서버 RPC `delete_my_account` 는 W8 에서 들어오고, 그 전엔 세션만 끊고 접수 안내 */
   deleteAccount: () => Promise<{ ok: boolean; message: string }>;
@@ -113,6 +122,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  useEffect(() => {
+    if (!authEnabled || Platform.OS !== "ios") return;
+    let alive = true;
+    AppleAuthentication.isAvailableAsync().then((ok) => alive && setAppleAvailable(ok)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const signInWithApple = useCallback<AuthState["signInWithApple"]>(async () => {
+    if (!authEnabled || Platform.OS !== "ios") return { ok: false, reason: "disabled" };
+    try {
+      // 재사용 공격 방지용 일회 값: Apple 에는 해시를, Supabase 에는 원문을 준다(Supabase 가 토큰 안의 해시와 맞춰 본다)
+      const rawNonce = Crypto.randomUUID() + Crypto.randomUUID();
+      const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+      const credential = await AppleAuthentication.signInAsync({ nonce: hashedNonce });
+      if (!credential.identityToken) return { ok: false, reason: "error", message: "Apple 에서 로그인 정보를 받지 못했어요." };
+      const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: credential.identityToken, nonce: rawNonce });
+      return error ? { ok: false, reason: "error", message: "Apple 로그인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요." } : { ok: true };
+    } catch (e) {
+      if ((e as { code?: string } | null)?.code === "ERR_REQUEST_CANCELED") return { ok: false, reason: "cancelled" };
+      return { ok: false, reason: "error", message: "Apple 로그인에 실패했어요. 잠시 후 다시 시도해 주세요." };
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     if (!authEnabled) return;
     await supabase.auth.signOut().catch(() => {});
@@ -134,8 +169,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(() => {
     const user = toUser(session);
     const status: AuthStatus = !authEnabled ? "demo" : loading ? "loading" : user ? "signed-in" : "guest";
-    return { status, user, session, signInWithKakao, signOut, completeFromUrl, deleteAccount };
-  }, [session, loading, signInWithKakao, signOut, completeFromUrl, deleteAccount]);
+    return { status, user, session, signInWithKakao, signInWithApple, appleAvailable, signOut, completeFromUrl, deleteAccount };
+  }, [session, loading, signInWithKakao, signInWithApple, appleAvailable, signOut, completeFromUrl, deleteAccount]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
