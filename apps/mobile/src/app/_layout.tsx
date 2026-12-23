@@ -1,12 +1,13 @@
 import "@/lib/clock"; // 반드시 첫 줄: 시계 모드·데모 날짜 옮기기
 import { useEffect, useState, type ReactNode } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider } from "@/lib/auth";
 import { ContentProvider } from "@/lib/content";
 import { DemoProvider } from "@/lib/demo-store";
-import { T } from "@/theme";
+import { appConfigured } from "@/lib/supabase";
+import { SP, T, typo } from "@/theme";
 
 /**
  * 루트 스택. `(tabs)` 가 하단 5탭(B안: 체험단·지원금·주식·커뮤니티·마이)이고 그 안에서 `/campaigns`·`/finance`·`/journal` 이 서비스 Stack 이다.
@@ -25,7 +26,22 @@ function ClientOnly({ children }: { children: ReactNode }) {
   return ready ? <>{children}</> : <View style={{ flex: 1, backgroundColor: T.background.normalAlternative }} />;
 }
 
+/**
+ * 로그인 설정이 빠진 빌드 — 예전에는 데모 계정(서연맘)으로 넘어갔지만, 실제 앱에 데모 계정 내용이 섞이지 않도록 안내만 보여 준다.
+ * 검토용 데모가 필요하면 `EXPO_PUBLIC_DEMO=1` 로 따로 켠다.
+ */
+function SetupNeeded() {
+  return (
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: SP[8], padding: SP[24], backgroundColor: T.background.normalNormal }}>
+      <Text style={typo("headline1", "bold")}>지금은 앱을 이용할 수 없어요</Text>
+      <Text style={[typo("body2", "regular", T.label.alternative), { textAlign: "center" }]}>잠시 후 다시 열어 주세요. 계속되면 주부테크로 문의해 주세요.</Text>
+      {__DEV__ ? <Text style={[typo("caption1", "regular", T.label.assistive), { textAlign: "center", marginTop: SP[8] }]}>개발 안내: EXPO_PUBLIC_SUPABASE_URL · EXPO_PUBLIC_SUPABASE_ANON_KEY · EXPO_PUBLIC_AUTH_ENABLED=1 을 설정하거나, 검토용 데모는 EXPO_PUBLIC_DEMO=1 로 켜요.</Text> : null}
+    </View>
+  );
+}
+
 export default function RootLayout() {
+  if (!appConfigured) return <SetupNeeded />;
   return (
     <AuthProvider>
     <ContentProvider>

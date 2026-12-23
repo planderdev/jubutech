@@ -7,9 +7,20 @@ import { supabaseBrowser } from "@/lib/supabase/client";
  * 실서비스 운영 데이터 — 관리자 화면(`/admin7/live/*`)이 Supabase 를 직접 읽고 쓴다.
  * 권한은 DB 가 정한다: 로그인한 계정의 `profiles.role` 이 admin 일 때만 RLS("… admin all")가 열린다.
  * 접속 키(미들웨어)는 바깥 문이고, 데이터에 닿는 것은 관리자 계정 로그인이다. 서비스 키는 쓰지 않는다.
- * 예전 `/admin7/*` 화면들은 브라우저 안 데모 데이터(`lib/store.ts`)라 실제 회원에게 닿지 않는다.
+ * 예전 `/admin7/*` 화면들은 브라우저 안 데모 데이터(`lib/store.ts`)다. 실서비스 운영이 켜진 배포에서는 보이지 않는다.
  */
 export const adminLiveEnabled = process.env.NEXT_PUBLIC_ADMIN_LIVE === "1" && !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/** 실서비스 운영이 켜지면 관리자 메뉴는 이것뿐이다 — 데모 계정·데모 데이터 화면(예전 `/admin7/*`)은 메뉴에서 빠지고 주소로 들어와도 여기로 돌려보낸다 */
+export const LIVE_MENU = [
+  { href: "/admin7/live", label: "요약", icon: "home" },
+  { href: "/admin7/live/applications", label: "응모 선정", icon: "check" },
+  { href: "/admin7/live/reviews", label: "후기 검수", icon: "comment" },
+  { href: "/admin7/live/campaigns", label: "캠페인", icon: "campaign" },
+  { href: "/admin7/live/community", label: "커뮤니티 검토", icon: "list" },
+  { href: "/admin7/live/inquiries", label: "문의", icon: "bell" },
+  { href: "/admin7/live/members", label: "회원", icon: "community" },
+] as const;
 
 let client: SupabaseClient | null = null;
 /** 브라우저 한 곳에서만 만든다(세션·토큰 갱신이 겹치지 않게). 생성 타입과 표 모양이 어긋날 수 있어 타입 없는 클라이언트로 쓴다 */

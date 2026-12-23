@@ -1,20 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Notice, type NoticeState } from "@/components/ui/notice";
-import { Tabs } from "@/components/ui/tabs";
 import { adminLiveEnabled, getAdminSession, signInAdmin, signOutAdmin, type AdminSession, type Result } from "@/lib/admin-live";
-
-const LIVE_TABS = [
-  { key: "/admin7/live", label: "요약" },
-  { key: "/admin7/live/applications", label: "응모 선정" },
-  { key: "/admin7/live/reviews", label: "후기 검수" },
-  { key: "/admin7/live/campaigns", label: "캠페인" },
-  { key: "/admin7/live/community", label: "커뮤니티 검토" },
-  { key: "/admin7/live/inquiries", label: "문의" },
-  { key: "/admin7/live/members", label: "회원" },
-];
 
 const Ctx = createContext<AdminSession>({ status: "signed-out", uid: null, name: "" });
 export const useAdminSession = () => useContext(Ctx);
@@ -24,7 +12,6 @@ export const useAdminSession = () => useContext(Ctx);
  * 화면을 숨기는 것은 편의일 뿐이고, 실제로 막는 것은 DB 의 RLS 다(관리자가 아니면 목록이 비고 저장이 거절된다).
  */
 export function LiveGate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
   const [session, setSession] = useState<AdminSession | null>(null);
   const [notice, setNotice] = useState<NoticeState>(null);
   useEffect(() => {
@@ -55,7 +42,6 @@ export function LiveGate({ children }: { children: React.ReactNode }) {
         <p className="text-[12px] text-ink-3">실서비스 운영 · <span className="font-semibold text-ink">{session.name || "관리자"}</span> · 여기서 바꾸면 실제 회원에게 반영돼요</p>
         <Button size="sm" variant="ghost" onClick={async () => { await signOutAdmin(); location.reload(); }}>계정 로그아웃</Button>
       </div>
-      <Tabs className="mt-2" active={pathname} items={LIVE_TABS.map((t) => ({ ...t, href: t.key }))} />
       {children}
     </Ctx.Provider>
   );

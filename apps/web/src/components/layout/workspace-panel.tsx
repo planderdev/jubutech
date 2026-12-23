@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "./logo";
 import { LineIcon, type LineIconName } from "@/components/ui/line-icon";
-import { adminLiveEnabled } from "@/lib/admin-live";
+import { adminLiveEnabled, LIVE_MENU } from "@/lib/admin-live";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -39,8 +39,8 @@ export function WorkspacePanel({ kind }: { kind: "advertiser" | "admin" }) {
     { href: "/admin7/settings", label: "운영 설정", icon: "bulb" },
     { href: "/admin7/logs", label: "운영 로그", icon: "list" },
   ];
-  // 실제 DB 에 닿는 화면은 「실서비스 운영」 하나다. 아래 나머지는 브라우저 안 데모 데이터
-  const menu = kind === "admin" ? (adminLiveEnabled ? [{ href: "/admin7/live", label: "실서비스 운영", icon: "check" } as MenuItem, ...ADMIN] : ADMIN) : ADVERTISER;
+  // 실서비스 운영이 켜진 배포는 실제 DB 화면만 보여 준다. 데모 데이터 화면(ADMIN)은 꺼진 배포에서만
+  const menu: MenuItem[] = kind === "admin" ? (adminLiveEnabled ? [...LIVE_MENU] : ADMIN) : ADVERTISER;
   return (
     <aside className="discovery-panel" aria-label={kind === "admin" ? "관리자 센터 메뉴" : "광고주 센터 메뉴"}>
       <Logo size="md" />
@@ -48,7 +48,7 @@ export function WorkspacePanel({ kind }: { kind: "advertiser" | "admin" }) {
       <h2 className="display text-[22px] mt-1">{kind === "admin" ? "관리자 센터" : "광고주 센터"}</h2>
       <nav className="mt-5 space-y-1">
         {menu.map((m) => {
-          const active = m.href === "/admin7" || m.href === "/advertiser" ? pathname === m.href : pathname.startsWith(m.href);
+          const active = m.href === "/admin7" || m.href === "/admin7/live" || m.href === "/advertiser" ? pathname === m.href : pathname.startsWith(m.href);
           return (
             <Link key={m.href} href={m.href} className={cn("flex items-center gap-2.5 px-3 py-2.5 rounded-md text-[14px] font-semibold", active ? "bg-stage text-paper" : "text-ink-2 hover:bg-paper")}>
               <LineIcon name={m.icon} className="h-[18px] w-[18px]" />{m.label}

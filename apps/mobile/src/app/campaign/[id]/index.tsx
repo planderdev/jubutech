@@ -10,6 +10,7 @@ import { Icon } from "@/components/icon";
 import { AppScreen } from "@/components/screen";
 import { Badge, Button, IconButton } from "@/components/ui";
 import { useDemo } from "@/lib/demo-store";
+import { demoMode } from "@/lib/supabase";
 import { useContent } from "@/lib/content";
 import { CTRL, RAD, SHELL, SP, T, typo } from "@/theme";
 
@@ -188,7 +189,8 @@ function Hero({ campaign }: { campaign: DemoCampaign }) {
 /** PHP `campaignReviews()` — "리뷰 N" + 평균 별점 + 예시 리뷰 3개(+더 보기) */
 function Reviews({ campaignId }: { campaignId: string }) {
   const [all, setAll] = useState(false);
-  const reviews = DEMO_EXAMPLE_REVIEWS[campaignId] ?? [];
+  // 예시 리뷰(가상의 회원 이름·별점)는 검토용 데모 빌드에서만. 실제 빌드는 실제 후기를 연결하기 전까지 비워 둔다
+  const reviews = demoMode ? DEMO_EXAMPLE_REVIEWS[campaignId] ?? [] : [];
   const rated = reviews.filter((r) => r.rating > 0);
   const average = rated.length ? rated.reduce((n, r) => n + r.rating, 0) / rated.length : null;
   const list = all ? reviews : reviews.slice(0, 3);

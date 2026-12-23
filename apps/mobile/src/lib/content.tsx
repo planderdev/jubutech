@@ -1,12 +1,16 @@
 import "@/lib/clock";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEMO_ARTICLES, DEMO_CAMPAIGNS, DEMO_CATEGORIES, DEMO_NOTICES, appNow, demoHomeCategories, demoRegionalArticles, demoVisibleArticles, rowToArticle, rowToCampaign, toKst, type ArticleRow, type DemoArticle, type DemoCampaign, type DemoCategory, type DemoNotice } from "@jubutech/shared";
-import { supabase, supabaseEnabled } from "@/lib/supabase";
+import { View } from "react-native";
+import { demoMode, supabase, supabaseEnabled } from "@/lib/supabase";
+import { T } from "@/theme";
 
 /**
  * 로그인 없이 읽는 공개 콘텐츠: 재테크 정보(글·카테고리) · 체험단 · 공지 · 운영 규칙(app_settings).
- * Supabase 키가 있으면 DB 를 읽고, 없거나 읽기에 실패하면 데모 픽스처(PHP `fixtures.php` 와 같은 값)를 그대로 쓴다.
- * 묶음마다 따로 판단한다(W8 2차): 글은 DB 에 있어도 체험단 행이 아직 없으면 체험단만 데모를 쓴다 — `sources` 참고.
+ * 실제 빌드(로그인 켜짐)는 DB 에서 읽은 것만 보여 준다 — 읽지 못했거나 행이 없으면 빈 목록이고, 예시 글·예시 체험단으로 채우지 않는다.
+ * 첫 읽기가 끝날 때까지(최대 6초)는 빈 바탕만 그려서 "없어요" 화면이 잠깐 비치지 않게 한다.
+ * 검토용 데모 빌드(`demoMode`)만 예전처럼 데모 픽스처(PHP `fixtures.php` 와 같은 값)를 쓴다: 키가 없거나 읽기에 실패하면 전체를,
+ * 묶음에 행이 없으면 그 묶음만 — `sources` 참고.
  * 공개 여부 판단 기준 시각은 언제나 지금 시각(`appNow()`). 데모 픽스처는 `lib/clock.ts` 가 오늘 기준으로 날짜를 옮겨 둔다.
  */
 export type ContentSource = "demo" | "supabase";
@@ -92,18 +96,26 @@ export async function fetchContent(): Promise<LoadedContent | null> {
 
 const DEMO_EXTRA = { campaigns: DEMO_CAMPAIGNS, notices: DEMO_NOTICES, ruleRows: null, sources: { campaigns: "demo", notices: "demo", rules: "demo" } } as const;
 
+const REAL_SOURCES = { campaigns: "supabase", notices: "supabase", rules: "supabase" } as const;
+/** 실제 빌드에서 첫 읽기를 기다리는 한도 — 넘으면 빈 목록으로 먼저 그리고, 읽기가 끝나면 채운다 */
+const FIRST_LOAD_WAIT_MS = 6000;
+
 export function ContentProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<LoadedContent | null>(null);
+  const [settled, setSettled] = useState(demoMode);
 
   useEffect(() => {
     let alive = true;
+    const timer = setTimeout(() => alive && setSettled(true), FIRST_LOAD_WAIT_MS);
     fetchContent()
-      .then((r) => { if (alive && r && r.categories.length) setLoaded(r); })
-      .catch(() => { /* 네트워크 실패 → 데모 콘텐츠 유지 */ });
-    return () => { alive = false; };
+      .then((r) => { if (alive && r && (r.categories.length || !demoMode)) setLoaded(r); })
+      .catch(() => { /* 네트워크 실패 → 데모 빌드는 데모 콘텐츠, 실제 빌드는 빈 목록 */ })
+      .finally(() => { clearTimeout(timer); if (alive) setSettled(true); });
+    return () => { alive = false; clearTimeout(timer); };
   }, []);
 
   const value = useMemo(() => {
+    if (!demoMode) return build("supabase", loaded?.articles ?? [], loaded?.categories ?? [], { campaigns: loaded?.campaigns ?? [], notices: loaded?.notices ?? [], ruleRows: loaded?.ruleRows ?? null, sources: REAL_SOURCES });
     if (!loaded) return build("demo", DEMO_ARTICLES, DEMO_CATEGORIES, { ...DEMO_EXTRA, campaigns: [...DEMO_EXTRA.campaigns], notices: [...DEMO_EXTRA.notices] });
     return build("supabase", loaded.articles, loaded.categories, {
       campaigns: loaded.campaigns ?? DEMO_CAMPAIGNS,
@@ -112,6 +124,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       sources: { campaigns: loaded.campaigns ? "supabase" : "demo", notices: loaded.notices ? "supabase" : "demo", rules: loaded.ruleRows ? "supabase" : "demo" },
     });
   }, [loaded]);
+  if (!settled) return <View style={{ flex: 1, backgroundColor: T.background.normalAlternative }} />;
   return <ContentContext.Provider value={value}>{children}</ContentContext.Provider>;
 }
 

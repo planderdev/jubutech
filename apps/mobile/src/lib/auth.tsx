@@ -11,7 +11,7 @@ import { supabase, authEnabled } from "@/lib/supabase";
  * 모바일 로그인 — Supabase Auth + 카카오(OAuth) · iOS 는 Apple 로그인도(심사 지침 4.8). 네이티브 카카오 SDK 없이 브라우저 창으로 로그인하므로 Expo Go 에서도 된다.
  * 흐름: signInWithOAuth(kakao, redirectTo=앱 딥링크, PKCE) → 시스템 브라우저 → 카카오 동의 → Supabase 콜백 → 앱 딥링크(?code=) → exchangeCodeForSession.
  * 가입과 동시에 `profiles` 행은 DB 트리거(handle_new_user)가 만든다. 웹(Auth.js)과 계정 통합은 W8 에서.
- * 키가 없으면(`authEnabled=false`) 데모 모드: 로그인 없이 서연맘으로 둘러본다.
+ * 로그인이 꺼진 빌드는 검토용 데모(`EXPO_PUBLIC_DEMO=1`, 서연맘으로 둘러보기)뿐이다 — 실제 빌드에는 데모 계정이 없다(`lib/supabase.ts`).
  */
 WebBrowser.maybeCompleteAuthSession();
 
