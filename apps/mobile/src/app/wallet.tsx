@@ -81,7 +81,7 @@ export default function Wallet() {
       </GroupSection>
 
       <ContentSection>
-        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>후기 1건 승인 = +{won(rules.reward.reviewAmount)} · 최소 출금 {won(rules.wallet.withdrawMin)} · 숫자는 운영 설정에서 바뀔 수 있어요 · 검토용 빌드의 금액은 예시예요</Text>
+        <Text style={[typo("caption2", "regular", T.label.alternative), { marginVertical: SP[16] }]}>후기 1건 승인 = +{won(rules.reward.reviewAmount)} · 최소 출금 {won(rules.wallet.withdrawMin)} · 숫자는 운영 설정에서 바뀔 수 있어요{authEnabled ? "" : " · 검토용 빌드의 금액은 예시예요"}</Text>
       </ContentSection>
     </AppScreen>
   );

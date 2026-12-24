@@ -1,3 +1,4 @@
+import { authEnabled } from "@/lib/supabase";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter, type Href } from "expo-router";
@@ -27,11 +28,11 @@ export default function Contact() {
   };
   return (
     <AppScreen title="문의하기" onBack={back} tabBar={false} grouped={false} bottom={<BottomCta status={status || undefined} tone={isError ? "error" : "neutral"}><Button label="문의 남기기" full onPress={submit} style={{ flex: 1 }} /></BottomCta>}>
-      <ContentSection><PageTitle title="무엇을 도와드릴까요?" sub={`급하면 ${LEGAL_PLACEHOLDER.contact} 로 보내 주세요.`} /></ContentSection>
+      <ContentSection><PageTitle title="무엇을 도와드릴까요?" sub={LEGAL_PLACEHOLDER.contact.startsWith("〔") ? "남겨 주신 내용은 운영팀이 확인하고 답변드려요." : `급하면 ${LEGAL_PLACEHOLDER.contact} 로 보내 주세요.`} /></ContentSection>
       <ChipRow items={INQUIRY_CATEGORIES} value={category} onChange={setCategory} />
       <ContentSection style={{ gap: SP[8] }}>
         <Field label="내용" value={body} onChangeText={setBody} multiline autoCapitalize="sentences" placeholder="자녀 이름이나 주민등록번호 같은 정보는 적지 말아 주세요." />
-        <Text style={typo("caption1", "regular", T.label.alternative)}>검토용 빌드에서는 이 기기에만 저장되고 운영팀에게 전달되지 않아요.</Text>
+        {authEnabled ? null : <Text style={typo("caption1", "regular", T.label.alternative)}>검토용 빌드에서는 이 기기에만 저장되고 운영팀에게 전달되지 않아요.</Text>}
       </ContentSection>
       {mine.length ? <ListHeader title="내 문의" action="" /> : null}
       <ContentSection style={{ gap: SP[16] }}>
