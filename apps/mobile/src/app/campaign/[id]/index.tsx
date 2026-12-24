@@ -140,7 +140,7 @@ export default function CampaignDetail() {
       <View style={[s.section, { paddingVertical: 0 }]} onLayout={(e) => (offsets.current.guide = e.nativeEvent.layout.y)}>
         <Accordion title="신청 조건과 유의사항" defaultOpen>
           <Text style={typo("body1", "regular")}>{c.conditions}</Text>
-          <Text style={typo("label2", "regular", T.label.alternative)}>제품을 제공받는 체험 활동은 후기에서 제공 사실을 표시해 주세요. 보상과 일정은 검토용 예시이며 실제 지급·배송은 연결되어 있지 않습니다.</Text>
+          <Text style={typo("label2", "regular", T.label.alternative)}>제품을 제공받는 체험 활동은 후기에서 제공 사실을 표시해 주세요.{demoMode ? " 보상과 일정은 검토용 예시이며 실제 지급·배송은 연결되어 있지 않습니다." : ""}</Text>
         </Accordion>
       </View>
 

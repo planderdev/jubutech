@@ -9,6 +9,7 @@ import { noticeDialog } from "@/lib/dialog";
 import { useContent } from "@/lib/content";
 import { useDemo } from "@/lib/demo-store";
 import { SP, T, typo } from "@/theme";
+import { demoMode } from "@/lib/supabase";
 
 /** 정보 글 — PHP `articleDetail()` (`/finance/articles/{id}`): 분류·제목·작성 → 요약 → 본문 블록 → 출처 → 저장·공유 → 이런 이야기도 있어요 */
 export default function ArticleDetail() {
@@ -49,7 +50,7 @@ export default function ArticleDetail() {
           {a.bodyBlocks.filter((b) => b.text.trim() !== a.summary.trim()).map((b, i) => (b.type === "heading" ? <Text key={i} style={[typo("heading2", "bold"), { marginTop: SP[8] }]}>{b.text}</Text> : <Text key={i} style={typo("body1", "regular")}>{b.text}</Text>))}
           <View style={s.source}>
             <Text style={typo("caption1", "regular", T.label.alternative)}>출처: {a.source} · {demoDateLabel(a.publishedAt, "Y.m.d")} 기준</Text>
-            <Text style={typo("caption2", "regular", T.label.alternative)}>화면 검토용 예시입니다. 실제 정책 금액·조건은 공식 안내를 확인해 주세요.</Text>
+            <Text style={typo("caption2", "regular", T.label.alternative)}>{demoMode ? "화면 검토용 예시입니다. " : ""}실제 정책 금액·조건은 공식 안내를 확인해 주세요.</Text>
             {a.sourceUrl ? <TextButton label="공식 출처" icon="external-link" onPress={() => Linking.openURL(a.sourceUrl)} style={{ paddingHorizontal: 0, alignSelf: "flex-start" }} /> : null}
           </View>
           <View style={s.actions}>

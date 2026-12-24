@@ -4,7 +4,7 @@ import { useRouter, type Href } from "expo-router";
 import { demoCampaignState, demoVisibleBanners, demoVisibleCampaigns } from "@jubutech/shared";
 import { useContent } from "@/lib/content";
 import { BannerSlider } from "@/components/banner-slider";
-import { CampaignGrid, CampaignShortcuts } from "@/components/campaign";
+import { CampaignGrid, CampaignShortcuts, EmptyState } from "@/components/campaign";
 import { authEnabled } from "@/lib/supabase";
 import { SearchInput } from "@/components/form";
 import { AppScreen, ContentSection } from "@/components/screen";
@@ -40,7 +40,11 @@ export default function CampaignHome() {
         <GroupCard>
           <ListHeader title="지금 참여할 수 있는 체험" onAction={() => explore({})} />
           <ContentSection style={s.gridWrap}>
-            <CampaignGrid campaigns={open.slice(0, 4)} onPress={(c) => router.push(`/campaign/${c.id}` as Href)} />
+            {open.length ? (
+              <CampaignGrid campaigns={open.slice(0, 4)} onPress={(c) => router.push(`/campaign/${c.id}` as Href)} />
+            ) : (
+              <EmptyState icon="gift" title="첫 체험을 준비하고 있어요" text="참여할 수 있는 체험이 열리면 이곳에 보여요." />
+            )}
           </ContentSection>
         </GroupCard>
       </GroupSection>
