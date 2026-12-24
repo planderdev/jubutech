@@ -12,7 +12,8 @@
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleDisplayName": "주부테크",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleName": "주부테크"
       },
       "usesAppleSignIn": true
     },
@@ -50,7 +51,8 @@
           ]
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "./plugins/with-ios-scene"
     ],
     "experiments": {
       "typedRoutes": true,
