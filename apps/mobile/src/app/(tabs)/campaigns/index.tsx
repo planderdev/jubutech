@@ -43,7 +43,7 @@ export default function CampaignHome() {
             {open.length ? (
               <CampaignGrid campaigns={open.slice(0, 4)} onPress={(c) => router.push(`/campaign/${c.id}` as Href)} />
             ) : (
-              <EmptyState icon="gift" title="첫 체험을 준비하고 있어요" text="참여할 수 있는 체험이 열리면 이곳에 보여요." />
+              <EmptyState icon="gift" title="첫 체험을 준비하고 있어요" text="새 체험이 열리면 이곳에 보여요." />
             )}
           </ContentSection>
         </GroupCard>
