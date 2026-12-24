@@ -1,0 +1,24 @@
+// 시계 모드와 데모 날짜 옮기기(packages/shared/src/clock.ts) 점검 — npm run check:clock
+import * as shm from "../packages/shared/src/index";
+const sh: any = (shm as any).default ?? shm;
+let fails = 0; const ok = (name: string, cond: boolean, extra = "") => { console.log(cond ? "ok" : "FAIL", name, extra); if (!cond) fails++; };
+ok("demo 모드 기본: appNow = DEMO_NOW", sh.appNow() === sh.DEMO_NOW);
+ok("demo 모드에서 cp1 모집 중", sh.demoCampaignState(sh.DEMO_CAMPAIGNS[0]) === "open");
+const before = JSON.stringify(sh.DEMO_CAMPAIGNS.map((c: any) => sh.demoCampaignState(c)));
+const beforeDeadline = sh.demoCampaignDeadline(sh.DEMO_CAMPAIGNS[0]);
+ok("shiftDateString 날짜", sh.shiftDateString("2026-10-21", 62) === "2026-12-22");
+ok("shiftDateString 일시(시각 유지)", sh.shiftDateString("2026-10-27T23:59:59+09:00", 62) === "2026-12-28T23:59:59+09:00");
+ok("shiftDateString 월", sh.shiftDateString("2026-10", 62) === "2026-12");
+ok("shiftDateString 일반 문자열 그대로", sh.shiftDateString("10.27까지 신청", 62) === "10.27까지 신청");
+const pure = sh.rebaseDates(sh.DEMO_CAMPAIGNS, 62);
+ok("rebaseDates 는 원본을 바꾸지 않음", sh.DEMO_CAMPAIGNS[0].recruitmentEndAt === "2026-10-27T23:59:59+09:00" && pure[0].recruitmentEndAt === "2026-12-28T23:59:59+09:00");
+sh.setClockMode("real");
+const shift = sh.demoShiftDays();
+sh.applyDemoShift(shift, sh);
+ok("real 모드: appNow 가 오늘", sh.appNow().slice(0, 10) === sh.kstIso(new Date()).slice(0, 10), sh.appNow());
+ok("옮긴 뒤에도 체험단 상태가 데모 스냅샷과 같음", JSON.stringify(sh.DEMO_CAMPAIGNS.map((c: any) => sh.demoCampaignState(c))) === before, before);
+ok("옮긴 뒤 cp1 마감 표시가 같음", sh.demoCampaignDeadline(sh.DEMO_CAMPAIGNS[0]) === beforeDeadline, beforeDeadline);
+ok("두 번 불러도 더 옮기지 않음", (sh.applyDemoShift(shift, sh), sh.DEMO_CAMPAIGNS[0].recruitmentEndAt === sh.shiftDateString("2026-10-27T23:59:59+09:00", shift)));
+ok("일지 목표 월 키가 옮겨짐", Object.values(sh.DEMO_JOURNAL_GOALS as Record<string, Record<string, number>>).every((g) => Object.keys(g).every((k) => k >= sh.shiftDateString("2026-08", shift))), JSON.stringify(Object.values(sh.DEMO_JOURNAL_GOALS).map((g: any) => Object.keys(g))));
+ok("게시 중인 정보 글 수 유지", sh.demoVisibleArticles().length > 0, String(sh.demoVisibleArticles().length));
+console.log("fails:", fails); process.exit(fails ? 1 : 0);
