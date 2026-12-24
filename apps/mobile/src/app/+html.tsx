@@ -22,7 +22,16 @@ export default function Root({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        {/* 홈 화면에 추가했을 때 주소창 없이 앱처럼 열리게 한다(아이폰은 앱 파일 설치가 안 되므로 스토어 출시 전 시연·검토용). */}
+        <title>주부테크</title>
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="주부테크" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="theme-color" content="#FFFFFF" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: FRAME_CSS }} />
       </head>
